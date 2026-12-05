@@ -1,4 +1,4 @@
-import { resolveBenefits } from './product-engine.js?v=0.6.17';
+import { resolveBenefits } from './product-engine.js?v=0.6.18';
 
 const number = value => Number.isFinite(Number(value)) ? Number(value) : null;
 const active = row => row?.enabled !== false && row?.active !== false;
