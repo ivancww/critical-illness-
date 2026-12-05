@@ -85,3 +85,18 @@ test('startup guard and static Return-to-AVA work before app.js executes', () =>
   assert.match(app, /window\.__AVA_CI_MARK_BOOT_OK__\?\.\(\)/);
   assert.match(app, /window\.location\.assign\(context \|\| fallback\)/);
 });
+
+
+test('offline Front End navigation resolves the cached shell', async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const handlers={};
+ runInNewContext(sw,{
+  URL,Request,
+  self:{location:new URL('https://ivancww.github.io/critical-illness-/sw.js'),addEventListener:(kind,handler)=>{handlers[kind]=handler}},
+  fetch:async()=>{throw new Error('offline')},
+  caches:{match:async key=>{assert.match(key,/index\.html\?v=/);return new Response('cached Front End')}}
+ });
+ let response;
+ handlers.fetch({request:{url:'https://ivancww.github.io/critical-illness-/?avaEntry=frontend',method:'GET',mode:'navigate',destination:'document'},respondWith:promise=>{response=promise}});
+ assert.equal(await (await response).text(),'cached Front End');
+});

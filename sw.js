@@ -38,7 +38,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || request.url.includes('script.google.com') || !isSameOrigin(request)) return;
   if (isUpdateSensitive(request)) {
-    const networkRequest = request.mode === 'navigate' ? new Request(new URL(VERSIONED_INDEX, request.url), request) : request;
+    const networkRequest = request.mode === 'navigate' ? new URL(VERSIONED_INDEX, request.url).href : request;
     const update = fetch(networkRequest, { cache: 'no-store' }).then(response => cacheResponse(request, response));
     event.respondWith(update.catch(() => cachedFallback(request)));
     return;
