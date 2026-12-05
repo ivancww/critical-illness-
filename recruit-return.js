@@ -16,14 +16,15 @@
   const destination=resolve(root.location.href);
   if(!destination)return;
   function update(){
-    root.document.querySelectorAll("header a").forEach(link=>{
+    root.document.querySelectorAll("a").forEach(link=>{
       if(!link.matches("[data-recruit-return]") && !/返回 AVA/.test(link.textContent))return;
       link.dataset.recruitReturn="true";
       if(link.href!==destination)link.href=destination;
+      const text=/完成並/.test(link.textContent)?"完成並返回 Recruit":"返回 Recruit";
       const label=link.querySelector("span");
-      if(label){if(label.textContent!=="返回 Recruit")label.textContent="返回 Recruit";}
-      else if(link.textContent!=="返回 Recruit")link.textContent="返回 Recruit";
-      if(link.getAttribute("aria-label")!=="返回 Recruit")link.setAttribute("aria-label","返回 Recruit");
+      if(label){if(label.textContent!==text)label.textContent=text;}
+      else if(link.textContent!==text)link.textContent=text;
+      if(link.getAttribute("aria-label")!==text)link.setAttribute("aria-label",text);
     });
   }
   root.document.addEventListener("click",event=>{
@@ -35,7 +36,9 @@
       if(opener && !opener.closed){
         const source=new URL(opener.location.href);
         if(source.origin===ORIGIN && source.pathname==="/recruit/" && source.searchParams.get("avaEntry")!=="user" && source.searchParams.get("avaEntry")!=="admin"){
-          opener.focus();root.setTimeout(()=>root.location.assign(destination),150);root.close();return;
+          // Reuse the source tab even if its presentation page changed while open.
+          try{const context=JSON.parse(root.sessionStorage.getItem("ava:recruit:return-context:v1")||"null");if(context?.page==="ava-method" && typeof context.candidateId==="string" && context.candidateId.length<=160)opener.sessionStorage.setItem("ava:recruit:return-context:v1",JSON.stringify({candidateId:context.candidateId,page:"ava-method"}))}catch{}
+          opener.location.assign(destination);opener.focus();root.setTimeout(()=>root.location.assign(destination),150);root.close();return;
         }
       }
     }catch{}
