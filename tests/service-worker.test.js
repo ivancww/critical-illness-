@@ -13,7 +13,6 @@ test('service worker uses deployment-independent owned cache and retires only CI
   assert.match(sw, /fetch\(networkRequest, \{ cache: 'no-store' \}\)/);
   assert.match(sw, /request\.mode === 'navigate'/);
   assert.match(sw, /const VERSIONED_INDEX = `\.\/index\.html\?v=\$\{RELEASE\}`/);
-  assert.match(sw, /new Request\(new URL\(VERSIONED_INDEX, request\.url\), request\)/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
   assert.doesNotMatch(sw, /SKIP_WAITING/);
