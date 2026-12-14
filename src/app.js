@@ -1,19 +1,21 @@
-import { createDraft, createIntro, draftChanged, savePagesVerified, saveScenario } from './user-edit.js?v=0.6.18';
-import { CI_APP_ID, GAS_DATA_API_URL, exchangeAdminLaunch, loadOfficialData, refreshOfficialData, premiumMatrixHasExpectedHeaders, normalizeStructuredData, validateOfficialData, writeOfficialData } from './data/data-api.js?v=0.6.18';
-import { createUserBackup, loadOfficialCache, loadUserState, normalizeUserState, restoreUserBackup, saveOfficialCache, saveUserMediaReference, saveUserState } from './data/storage.js?v=0.6.18';
-import { diseaseResourcesForProduct, firebaseResourceUrl, productBrochureForProduct, resourceKind } from './data/content.js?v=0.6.18';
-import { calculateSupportReserve, createFlowState, nextFlowStep, previousFlowStep, translateProtectionToMonths } from './domain/flow-state.js?v=0.6.18';
-import { getActivePlans, resolveClaimRules } from './domain/product-engine.js?v=0.6.18';
-import { verificationState } from './domain/verification.js?v=0.6.18';
-import { cancerTimeline, dementiaTimeline, heartStrokeTimeline, multiClaimGrandTotalFromSimulation, combinedPlanPayout, emptyMultiClaimSimulation, isNewMultiClaimEntry, paymentEndAge, premiumEvidence, selectedProtection } from './domain/frontstage-experience.js?v=0.6.18';
-import { claimOutcome, healthProgramEffect, planProtectionSummary as basePlanProtectionSummary, remainingMajorProtectionAfterEarlyClaim, supportMonthsForPayout, verifiedPlanBenefits } from './domain/plan-experience.js?v=0.6.18';
-import { formatMoneyText, parseMoneyText } from './domain/input-format.js?v=0.6.18';
-import { premiumQuote, renderPremiumFigures, calculatePremiumSchedule, renderPremiumSchedule } from './domain/premium-engine.js?v=0.6.18';
-import { renderBrochureAction, renderPlanComparisonLayout } from './domain/frontstage-render.js?v=0.6.18';
-import { resolveAvaReturnContext } from './integration/return-context.js?v=0.6.18';
-import { uploadOfficialMedia, validateMediaFile } from './integration/firebase-media.js?v=0.6.18';
-import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.18';
-import { APP_VERSION } from './version.js?v=0.6.18';
+import { calculateRecoverySupport } from './domain/recovery-support.js?v=0.6.19';
+import { concerns, expectations, prioritizedOutcomes, toggleChoice } from './domain/recovery-journey.js?v=0.6.19';
+import { createDraft, createIntro, draftChanged, savePagesVerified, saveScenario } from './user-edit.js?v=0.6.19';
+import { CI_APP_ID, GAS_DATA_API_URL, exchangeAdminLaunch, loadOfficialData, refreshOfficialData, premiumMatrixHasExpectedHeaders, normalizeStructuredData, validateOfficialData, writeOfficialData } from './data/data-api.js?v=0.6.19';
+import { createUserBackup, loadOfficialCache, loadUserState, normalizeUserState, restoreUserBackup, saveOfficialCache, saveUserMediaReference, saveUserState } from './data/storage.js?v=0.6.19';
+import { diseaseResourcesForProduct, firebaseResourceUrl, productBrochureForProduct, resourceKind } from './data/content.js?v=0.6.19';
+import { calculateSupportReserve, createFlowState, nextFlowStep, previousFlowStep, translateProtectionToMonths } from './domain/flow-state.js?v=0.6.19';
+import { getActivePlans, resolveClaimRules } from './domain/product-engine.js?v=0.6.19';
+import { verificationState } from './domain/verification.js?v=0.6.19';
+import { cancerTimeline, dementiaTimeline, heartStrokeTimeline, multiClaimGrandTotalFromSimulation, combinedPlanPayout, emptyMultiClaimSimulation, isNewMultiClaimEntry, paymentEndAge, premiumEvidence, selectedProtection } from './domain/frontstage-experience.js?v=0.6.19';
+import { claimOutcome, healthProgramEffect, planProtectionSummary as basePlanProtectionSummary, remainingMajorProtectionAfterEarlyClaim, supportMonthsForPayout, verifiedPlanBenefits } from './domain/plan-experience.js?v=0.6.19';
+import { formatMoneyText, parseMoneyText } from './domain/input-format.js?v=0.6.19';
+import { premiumQuote, renderPremiumFigures, calculatePremiumSchedule, renderPremiumSchedule } from './domain/premium-engine.js?v=0.6.19';
+import { renderBrochureAction, renderPlanComparisonLayout } from './domain/frontstage-render.js?v=0.6.19';
+import { resolveAvaReturnContext } from './integration/return-context.js?v=0.6.19';
+import { uploadOfficialMedia, validateMediaFile } from './integration/firebase-media.js?v=0.6.19';
+import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.19';
+import { APP_VERSION } from './version.js?v=0.6.19';
 
 const main = document.querySelector('#main-content');
 const status = document.querySelector('#status');
@@ -112,7 +114,44 @@ function homeScreen(personal, editing) {
     const edit = editing ? ` contenteditable="${personal.showIntro ? 'plaintext-only' : 'false'}" role="textbox" aria-label="${escapeHtml(label)}" data-inline-field="${key}" spellcheck="false"` : '';
     return `<${tag}${classes ? ` class="${classes}"` : ''}${edit}>${text}</${tag}>`;
   };
-  return `<section class="hero ava-concept"><span class="eyebrow">AVA Critical Illness</span>${field('h1','introSubtitle','生活支援預備金','首頁標題')}${field('p','introTitle','一場大病，需要面對嘅往往唔只係醫療費。','首頁主訊息','support')}<div class="concept-flow"><span>治療</span><b>＋</b><span>需要時間休養</span><b>＋</b><span>生活仍然繼續</span><b>→</b><strong>一筆可以靈活運用嘅生活支援預備金</strong></div>${field('p','introSupport','由你希望保留的時間開始，慢慢理解保障。','首頁補充說明','support')}<div class="actions actions--end"><a class="button primary" href="#/flow">開始了解</a><a class="button secondary" href="#/plans">直接查看方案</a></div></section>`;
+  return `<section class="hero ava-concept"><span class="eyebrow">AVA Critical Illness</span>${field('h1','introSubtitle','生活支援預備金','首頁標題')}${field('p','introTitle','一場大病，需要面對嘅往往唔只係醫療費。','首頁主訊息','support')}<div class="concept-flow"><span>治療</span><b>＋</b><span>需要時間休養</span><b>＋</b><span>生活仍然繼續</span><b>→</b><strong>一筆可以靈活運用嘅生活支援預備金</strong></div>${field('p','introSupport','由你希望保留的時間開始，慢慢理解保障。','首頁補充說明','support')}<div class="actions actions--end"><a class="button primary" href="#/recovery">開始了解</a><a class="button secondary" href="#/plans">直接查看方案</a></div></section>`;
+}
+
+function recoveryState() {
+  const f = frontstage();
+  f.recoveryJourney ||= { step: 0, concerns: [], expectations: [], monthlyIncome: 0, availableSavings: 0, recoveryYears: 1 };
+  const j = f.recoveryJourney;
+  if (!Array.isArray(j.concerns)) j.concerns = [];
+  if (!Array.isArray(j.expectations)) j.expectations = [];
+  return j;
+}
+function recoveryResult() {
+  const j = recoveryState();
+  return calculateRecoverySupport({ monthlyExpenses: flow().monthlyNeed, monthlyIncome: j.monthlyIncome ?? 0, availableSavings: j.availableSavings ?? 0, existingProtection: flow().existingProtection, recoveryYears: j.recoveryYears || 1 });
+}
+function recoveryPage() {
+  const j = recoveryState(); const step = Math.min(4, Math.max(0, Number(j.step) || 0));
+  const titles = ['假如需要停低工作休養，你最擔心甚麼？', '如果需要休養，你希望自己可以怎樣生活？', '現有安排，能否支持你安心休養？', '現有安排，可以支持你幾耐？', '如果可以建立一份保障，對你的生活有甚麼幫助？'];
+  const cards = (items, kind, selected = []) => `<div class="choice-grid">${items.map(label => `<button type="button" class="choice" data-recovery-choice="${kind}" data-value="${escapeHtml(label)}" aria-pressed="${selected.includes(label)}">${escapeHtml(label)}</button>`).join('')}</div>`;
+  let body = '';
+  if (step === 0) body = cards(concerns, 'concerns', j.concerns);
+  if (step === 1) body = cards(expectations, 'expectations', j.expectations);
+  if (step === 2) {
+    const fields = [['income','如果暫停工作，你每月仍然有幾多收入？', j.monthlyIncome ?? 0], ['expense','每月需要幾多錢維持現有生活？', flow().monthlyNeed], ['savings','你願意動用幾多儲蓄作為休養開支？', j.availableSavings ?? 0], ['protection','現有危疾保障可以支持你休養幾耐？請輸入現有保額', flow().existingProtection]];
+    body = `<div class="grid">${fields.map(([id,label,value]) => `<div class="field"><label for="recovery-${id}">${label}</label><div class="money-input"><span>HK$</span><input id="recovery-${id}" data-recovery-money="${id}" type="text" inputmode="numeric" value="${money(value)}"></div></div>`).join('')}</div><p class="muted">保險賠償須符合保單條款，並非可即時動用的儲蓄。</p>`;
+  }
+  if (step === 3) {
+    const r = recoveryResult(); const duration = x => x === null ? '每月沒有資金缺口' : `約 ${x.toFixed(1)} 個月`;
+    const bar = x => x === null ? 100 : Math.min(100, x / r.targetMonths * 100);
+    body = `<div class="choice-grid" aria-label="預計休養時間">${[1,2,3,5].map(y => `<button class="choice" data-recovery-years="${y}" aria-pressed="${r.targetMonths === y*12}">${y} 年</button>`).join('')}</div><div class="card"><p>每月生活開支 HK$${money(r.monthlyExpenses)} · 休養期間每月收入 HK$${money(r.monthlyIncome)}</p><p>可動用儲蓄 HK$${money(r.availableSavings)} · 現有危疾保障 HK$${money(r.existingProtection)}（須符合索償條件）</p><p>每月資金缺口 <strong>HK$${money(r.monthlyShortfall)}</strong></p><p>可動用儲蓄：${duration(r.savingsMonths)}</p><div class="coverage-bar"><span style="width:${bar(r.savingsMonths)}%"></span></div><p>假設現有保障成功索償：${duration(r.conditionalExistingMonths)}</p><div class="coverage-bar"><span style="width:${bar(r.conditionalExistingMonths)}%"></span></div><p>預計 ${j.recoveryYears || 1} 年所需額外保障：<strong>HK$${money(r.additionalProtection)}</strong></p><small>此為按固定收入及開支作出的估算，不代表康復時間；賠償須符合保單條款及獲批。</small></div>`;
+  }
+  if (step === 4) body = `<div class="choice-grid">${prioritizedOutcomes(j.concerns, j.expectations).map(label => `<article class="card"><h2>${escapeHtml(label)}</h2></article>`).join('')}</div><p class="muted">保障能否支付及支付金額，須按保單條款和實際索償結果確認。</p>`;
+  render(`<div class="page-control"><button class="secondary" id="recovery-back">← 返回</button><span class="eyebrow">${String(step + 1).padStart(2,'0')} / 05</span></div><section class="hero"><h1>${titles[step]}</h1>${step < 2 ? '<p class="support">可選擇多項，亦可以直接繼續。</p>' : ''}${body}<div class="actions actions--end"><button class="primary" id="recovery-next">${step === 4 ? '繼續了解保障' : '繼續'}</button><a class="button subtle" href="#/plans">直接查看方案</a></div></section>`);
+  document.querySelector('#recovery-back').addEventListener('click', () => { if (!step) { location.hash = '#/'; return; } j.step = step - 1; persistUser(); recoveryPage(); });
+  document.querySelector('#recovery-next').addEventListener('click', () => { if (step === 4) { flow().currentStep = 8; persistUser(); location.hash = '#/flow'; return; } j.step = step + 1; persistUser(); recoveryPage(); });
+  document.querySelectorAll('[data-recovery-choice]').forEach(b => b.addEventListener('click', () => { const key = b.dataset.recoveryChoice; j[key] = toggleChoice(j[key], b.dataset.value); persistUser(); recoveryPage(); }));
+  document.querySelectorAll('[data-recovery-years]').forEach(b => b.addEventListener('click', () => { j.recoveryYears = Number(b.dataset.recoveryYears); flow().desiredMonths = j.recoveryYears * 12; persistUser(); recoveryPage(); }));
+  document.querySelectorAll('[data-recovery-money]').forEach(input => input.addEventListener('input', () => { const value = formatMoneyInput(input); const key = input.dataset.recoveryMoney; if (key === 'income') j.monthlyIncome = value; if (key === 'expense') flow().monthlyNeed = value; if (key === 'savings') j.availableSavings = value; if (key === 'protection') flow().existingProtection = value; persistUser(); }));
 }
 
 function flowBody(step) {
@@ -679,7 +718,7 @@ function adminPage() {
 function adminDeniedPage() { render(`<section class="hero" data-ava-mode="admin"><span class="eyebrow">AVA Studio · Critical Illness Admin</span><h1>Admin 未授權</h1><p class="support">${escapeHtml(adminAuthorizationError)}</p><p class="muted">此網址只是 Admin routing；沒有 AVA Platform 的一次性 App 授權，Official 資料和寫入功能不會顯示。</p><div class="actions"><a class="button secondary return-ava" href="#return-to-ava" data-return-to-ava>返回 AVA</a></div></section>`, 'admin'); document.querySelector('[data-return-to-ava]')?.addEventListener('click', returnToAva); }
 function unsupportedEntryPage() { render('<section class="hero"><span class="eyebrow">AVA Entry unavailable</span><h1>此入口未配置</h1><p class="support">這個 avaEntry 尚未由 AVA Platform 啟用。請從 AVA 以 Frontstage 或 User 入口重新開啟。</p></section>'); }
 let lastRouteKey = null;
-function route() { if (canEdit && editMode === 'edit') return editView(); const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); const routeKey = parts[0] || 'home'; if (!suppressEditExitReset && isNewMultiClaimEntry(lastRouteKey, routeKey)) { resetMultiClaimSimulation(); persistUser(); } suppressEditExitReset = false; lastRouteKey = routeKey; if (unsupportedEntry) return unsupportedEntryPage(); if (canAdmin) return adminPage(); if (!parts.length) return home(); if (parts[0] === 'flow') return flowPage(); if (parts[0] === 'plans' && parts[1] && parts[2] === 'diseases') return diseaseResourcePage(parts[1]); if (parts[0] === 'plans' && parts[1] && parts[2] === 'protection' && parts[3] === 'detail') return diseaseResourcePage(parts[1]); if (parts[0] === 'plans' && parts[1] && parts[2] === 'protection') return planProtection(parts[1]); if (parts[0] === 'plans' && parts[1] && parts[2] === 'claim') return planClaim(parts[1]); if (parts[0] === 'plans' && parts[1]) return planDetail(parts[1]); if (parts[0] === 'plans') return plansPage(); if (parts[0] === 'comparison') return comparisonPage(); if (parts[0] === 'claims') return claimPage(); if (parts[0] === 'premiums') return premiumPage(); if (parts[0] === 'presentation') return presentation(); if (parts[0] === 'edit') return editPage(); return home(); }
+function route() { if (canEdit && editMode === 'edit') return editView(); const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); const routeKey = parts[0] || 'home'; if (!suppressEditExitReset && isNewMultiClaimEntry(lastRouteKey, routeKey)) { resetMultiClaimSimulation(); persistUser(); } suppressEditExitReset = false; lastRouteKey = routeKey; if (unsupportedEntry) return unsupportedEntryPage(); if (canAdmin) return adminPage(); if (!parts.length) return home(); if (parts[0] === 'recovery') return recoveryPage(); if (parts[0] === 'flow') return flowPage(); if (parts[0] === 'plans' && parts[1] && parts[2] === 'diseases') return diseaseResourcePage(parts[1]); if (parts[0] === 'plans' && parts[1] && parts[2] === 'protection' && parts[3] === 'detail') return diseaseResourcePage(parts[1]); if (parts[0] === 'plans' && parts[1] && parts[2] === 'protection') return planProtection(parts[1]); if (parts[0] === 'plans' && parts[1] && parts[2] === 'claim') return planClaim(parts[1]); if (parts[0] === 'plans' && parts[1]) return planDetail(parts[1]); if (parts[0] === 'plans') return plansPage(); if (parts[0] === 'comparison') return comparisonPage(); if (parts[0] === 'claims') return claimPage(); if (parts[0] === 'premiums') return premiumPage(); if (parts[0] === 'presentation') return presentation(); if (parts[0] === 'edit') return editPage(); return home(); }
 let officialRefreshRunning = false;
 async function refreshOfficial() {
   if (officialRefreshRunning) return;
