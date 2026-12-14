@@ -474,7 +474,7 @@ function posterPage() {
       ['假設現有及新保障成功索償', r.monthlyShortfall === 0 ? '每月沒有缺口' : `約 ${((r.availableSavings+r.existingProtection+payout.amount)/r.monthlyShortfall).toFixed(1)} 個月`]
     ];
     let y = 235; c.font = '28px sans-serif';
-    for (const [label, value] of rows) { c.fillStyle = '#49687a'; c.fillText(label,75,y); c.fillStyle = '#173c57'; let text = String(value); while (c.measureText(text).width > 650 && text.length > 1) text = text.slice(0,-1); if (text !== String(value)) text = text.slice(0,-1)+'…'; c.fillText(text, 465, y); y += 86; }
+    for (const [label, value] of rows) { c.fillStyle = '#49687a'; c.fillText(label,75,y); c.fillStyle = '#173c57'; let line = ''; let lines = 0; for (const char of String(value)) { if (line && c.measureText(line + char).width > 650) { c.fillText(line,465,y + lines * 36); line = ''; lines++; } line += char; } c.fillText(line,465,y + lines * 36); y += 86 + lines * 36; }
     c.font = '23px sans-serif'; c.fillStyle = '#49687a';
     c.fillText('估算假設收入及開支持續不變，不代表康復時間。',75,1395);
     c.fillText('保障賠償須符合保單條款並獲批；保費以正式建議書為準。',75,1435);
