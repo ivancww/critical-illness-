@@ -141,7 +141,7 @@ function recoveryPage() {
   if (step === 1) body = cards(expectations, 'expectations', j.expectations);
   if (step === 2) {
     const fields = [['income','如果暫停工作，你每月仍然有幾多收入？', j.monthlyIncome ?? 0], ['expense','每月需要幾多錢維持現有生活？', flow().monthlyNeed], ['savings','你願意動用幾多儲蓄作為休養開支？', j.availableSavings ?? 0], ['protection','現有危疾保障可以支持你休養幾耐？請輸入現有保額', flow().existingProtection]];
-    body = `<div class="grid">${fields.map(([id,label,value]) => `<div class="field"><label for="recovery-${id}">${label}</label><div class="money-input"><span>HK$</span><input id="recovery-${id}" data-recovery-money="${id}" type="text" inputmode="numeric" value="${j.confirmedInputs[id] ? money(value) : ''}" placeholder="請輸入，沒有請填 0"></div></div>`).join('')}</div><p class="muted">保險賠償須符合保單條款，並非可即時動用的儲蓄。</p>`;
+    body = `<div class="grid">${fields.map(([id,label,value]) => `<div class="field"><label for="recovery-${id}">${label}</label><div class="money-input"><span>HK$</span><input id="recovery-${id}" data-recovery-money="${id}" type="text" inputmode="numeric" value="${j.confirmedInputs[id] ? money(value) : ''}" placeholder="請輸入，沒有請填 0"></div>${['expense','protection'].includes(id) && !j.confirmedInputs[id] ? `<button type="button" class="subtle" data-recovery-reuse="${id}">確認沿用目前數字 HK$${money(value)}</button>` : ''}</div>`).join('')}</div><p class="muted">保險賠償須符合保單條款，並非可即時動用的儲蓄。</p>`;
   }
   if (step === 3) {
     const r = recoveryResult(); const duration = x => x === null ? '每月沒有資金缺口' : `約 ${x.toFixed(1)} 個月`;
@@ -154,6 +154,7 @@ function recoveryPage() {
   document.querySelector('#recovery-next').addEventListener('click', () => { if (step === 2 && !recoveryInputsComplete(j.confirmedInputs)) { setStatus('請填寫四項資料；沒有收入、儲蓄或保障可填 0。', true); return; } if (step === 4) { flow().currentStep = 8; persistUser(); location.hash = '#/flow'; return; } j.step = step + 1; persistUser(); recoveryPage(); });
   document.querySelectorAll('[data-recovery-choice]').forEach(b => b.addEventListener('click', () => { const key = b.dataset.recoveryChoice; j[key] = toggleChoice(j[key], b.dataset.value); persistUser(); recoveryPage(); }));
   document.querySelectorAll('[data-recovery-years]').forEach(b => b.addEventListener('click', () => { j.recoveryYears = Number(b.dataset.recoveryYears); flow().desiredMonths = j.recoveryYears * 12; persistUser(); recoveryPage(); }));
+  document.querySelectorAll('[data-recovery-reuse]').forEach(button => button.addEventListener('click', () => { j.confirmedInputs[button.dataset.recoveryReuse] = true; persistUser(); recoveryPage(); }));
   document.querySelectorAll('[data-recovery-money]').forEach(input => input.addEventListener('input', () => { const hasValue = /[0-9]/.test(input.value); const value = formatMoneyInput(input); const key = input.dataset.recoveryMoney; j.confirmedInputs[key] = hasValue; if (key === 'income') j.monthlyIncome = value; if (key === 'expense') flow().monthlyNeed = value; if (key === 'savings') j.availableSavings = value; if (key === 'protection') flow().existingProtection = value; persistUser(); }));
 }
 
