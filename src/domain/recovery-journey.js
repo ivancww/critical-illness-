@@ -18,3 +18,7 @@ export function prioritizedOutcomes(selectedConcerns = [], selectedExpectations 
   return outcomes.map((label, index) => ({ label, index, score: scores[index] }))
     .sort((a, b) => b.score - a.score || a.index - b.index).map(item => item.label);
 }
+
+export function recoveryInputsComplete(confirmed = {}) {
+  return ['income', 'expense', 'savings', 'protection'].every(key => confirmed[key] === true);
+}

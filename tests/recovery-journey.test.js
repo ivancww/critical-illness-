@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { concerns, expectations, outcomes, prioritizedOutcomes, toggleChoice } from '../src/domain/recovery-journey.js';
+import { concerns, expectations, outcomes, prioritizedOutcomes, toggleChoice, recoveryInputsComplete } from '../src/domain/recovery-journey.js';
 import { createMemoryStorage, loadUserState, saveUserState } from '../src/data/storage.js';
 
 test('scenario choices allow multiple selections and deselection', () => {
@@ -23,4 +23,10 @@ test('journey selections and financial input survive local save and reload', () 
   saveUserState({ flow: { monthlyNeed: 30000, existingProtection: 100000 }, frontstage: { recoveryJourney } }, storage);
   assert.deepEqual(loadUserState(storage).frontstage.recoveryJourney, recoveryJourney);
   assert.equal(loadUserState(storage).flow.existingProtection, 100000);
+});
+
+test('all financial values require explicit confirmation, including zero', () => {
+  assert.equal(recoveryInputsComplete(), false);
+  assert.equal(recoveryInputsComplete({income: true, expense: true, savings: true}), false);
+  assert.equal(recoveryInputsComplete({income: true, expense: true, savings: true, protection: true}), true);
 });
