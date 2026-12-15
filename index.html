@@ -27,6 +27,14 @@
         (() => {
           const toggle = document.getElementById("header-toggle");
           const header = document.getElementById("app-header");
+          const positionToggle = () => {
+            if (toggle.getAttribute("aria-expanded") !== "true") return;
+            const narrow = window.matchMedia("(max-width: 650px)").matches;
+            toggle.style.left = narrow ? "auto" : "50%";
+            toggle.style.right = narrow ? "0" : "";
+            toggle.style.transform = narrow ? "" : "translateX(-50%)";
+          };
+          window.addEventListener("resize", positionToggle);
           toggle.addEventListener("click", () => {
             const expanded = toggle.getAttribute("aria-expanded") !== "true";
             header.style.display = expanded ? "" : "none";
@@ -35,11 +43,13 @@
             toggle.textContent = expanded ? "⌃" : "⌄";
             toggle.style.position = expanded ? "absolute" : "";
             toggle.style.top = expanded ? "env(safe-area-inset-top)" : "";
-            toggle.style.left = expanded ? "50%" : "";
-            toggle.style.transform = expanded ? "translateX(-50%)" : "";
+            toggle.style.left = "";
+            toggle.style.right = "";
+            toggle.style.transform = "";
             toggle.style.width = expanded ? "44px" : "100%";
             toggle.style.padding = expanded ? "0" : "env(safe-area-inset-top) 0 0";
             toggle.style.zIndex = expanded ? "2" : "";
+            if (expanded) positionToggle();
           });
         })();
       </script>
