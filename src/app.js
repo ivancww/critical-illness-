@@ -1,5 +1,5 @@
 import { calculateRecoverySupport } from './domain/recovery-support.js?v=0.6.19';
-import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles } from './domain/recovery-journey.js?v=0.6.19';
+import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles, recoveryConfiguredText } from './domain/recovery-journey.js?v=0.6.19';
 import { createDraft, createIntro, draftChanged, savePagesVerified, saveScenario } from './user-edit.js?v=0.6.19';
 import { CI_APP_ID, GAS_DATA_API_URL, exchangeAdminLaunch, loadOfficialData, refreshOfficialData, premiumMatrixHasExpectedHeaders, normalizeStructuredData, validateOfficialData, writeOfficialData } from './data/data-api.js?v=0.6.19';
 import { createUserBackup, loadOfficialCache, loadUserState, normalizeUserState, restoreUserBackup, saveOfficialCache, saveUserMediaReference, saveUserState } from './data/storage.js?v=0.6.19';
@@ -133,22 +133,23 @@ function recoveryResult() {
 function recoveryPage() {
   const j = recoveryState(); let step = Math.min(4, Math.max(0, Number(j.step) || 0));
   if (step > 2 && !recoveryInputsComplete(j.confirmedInputs)) { j.step = step = 2; }
-  const titles = resolveRecoveryPageTitles(datasets().Product_Content);
+  const records = datasets().Product_Content; const titles = resolveRecoveryPageTitles(records);
+  const cardLabel = (label, kind) => { const items = kind === 'concerns' ? concerns : kind === 'expectations' ? expectations : outcomes; const page = kind === 'concerns' ? 'P01' : kind === 'expectations' ? 'P02' : 'P05'; return recoveryConfiguredText(records, `CI_JOURNEY_${page}_CARD${items.indexOf(label) + 1}`, label); };
   const photo = index => `<span class="recovery-photo" style="background-position:${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 50}%" aria-hidden="true"></span>`;
-  const cards = (items, kind, selected = []) => `<div class="recovery-grid">${items.map((label, index) => `<button type="button" class="choice recovery-card" data-recovery-choice="${kind}" data-value="${escapeHtml(label)}" aria-pressed="${selected.includes(label)}">${photo(index + (kind === 'expectations' ? 4 : 0))}<span>${escapeHtml(label)}</span></button>`).join('')}</div>`;
+  const cards = (items, kind, selected = []) => `<div class="recovery-grid">${items.map((label, index) => `<button type="button" class="choice recovery-card" data-recovery-choice="${kind}" data-value="${escapeHtml(label)}" aria-pressed="${selected.includes(label)}">${photo(index + (kind === 'expectations' ? 4 : 0))}<span>${escapeHtml(cardLabel(label, kind))}</span></button>`).join('')}</div>`;
   let body = '';
   if (step === 0) body = cards(concerns, 'concerns', j.concerns);
   if (step === 1) body = cards(expectations, 'expectations', j.expectations);
   if (step === 2) {
     const fields = [['income','如果暫停工作，你每月仍然有幾多收入？', j.monthlyIncome ?? 0], ['expense','每月需要幾多錢維持現有生活？', flow().monthlyNeed], ['savings','你願意動用幾多儲蓄作為休養開支？', j.availableSavings ?? 0], ['protection','現有危疾保障可以支持你休養幾耐？請輸入現有保額', flow().existingProtection]];
-    body = `<div class="grid">${fields.map(([id,label,value]) => `<div class="field"><label for="recovery-${id}">${label}</label><div class="money-input"><span>HK$</span><input id="recovery-${id}" data-recovery-money="${id}" type="text" inputmode="numeric" value="${j.confirmedInputs[id] ? money(value) : ''}" placeholder="請輸入，沒有請填 0"></div>${['expense','protection'].includes(id) && !j.confirmedInputs[id] ? `<button type="button" class="subtle" data-recovery-reuse="${id}">確認沿用目前數字 HK$${money(value)}</button>` : ''}</div>`).join('')}</div><p class="muted">保險賠償須符合保單條款，並非可即時動用的儲蓄。</p>`;
+    body = `<div class="grid">${fields.map(([id,label,value]) => `<div class="field"><label for="recovery-${id}">${escapeHtml(recoveryConfiguredText(records, `CI_JOURNEY_P03_${id.toUpperCase()}`, label))}</label><div class="money-input"><span>HK$</span><input id="recovery-${id}" data-recovery-money="${id}" type="text" inputmode="numeric" value="${j.confirmedInputs[id] ? money(value) : ''}" placeholder="請輸入，沒有請填 0"></div>${['expense','protection'].includes(id) && !j.confirmedInputs[id] ? `<button type="button" class="subtle" data-recovery-reuse="${id}">確認沿用目前數字 HK$${money(value)}</button>` : ''}</div>`).join('')}</div><p class="muted">保險賠償須符合保單條款，並非可即時動用的儲蓄。</p>`;
   }
   if (step === 3) {
     const r = recoveryResult(); const duration = x => x === null ? '每月沒有資金缺口' : `約 ${x.toFixed(1)} 個月`;
     const bar = x => x === null ? 100 : Math.min(100, x / r.targetMonths * 100);
     body = `<div class="choice-grid" aria-label="預計休養時間">${[1,2,3,5].map(y => `<button class="choice" data-recovery-years="${y}" aria-pressed="${r.targetMonths === y*12}">${y} 年</button>`).join('')}</div><div class="card"><p>每月生活開支 HK$${money(r.monthlyExpenses)} · 休養期間每月收入 HK$${money(r.monthlyIncome)}</p><p>可動用儲蓄 HK$${money(r.availableSavings)} · 現有危疾保障 HK$${money(r.existingProtection)}（須符合索償條件）</p><p>每月資金缺口 <strong>HK$${money(r.monthlyShortfall)}</strong></p><p>可動用儲蓄：${duration(r.savingsMonths)}</p><div class="coverage-bar"><span style="width:${bar(r.savingsMonths)}%"></span></div><p>假設現有保障成功索償：${duration(r.conditionalExistingMonths)}</p><div class="coverage-bar"><span style="width:${bar(r.conditionalExistingMonths)}%"></span></div><p>預計 ${j.recoveryYears || 1} 年所需額外保障：<strong>HK$${money(r.additionalProtection)}</strong></p><small>此為按固定收入及開支作出的估算，不代表康復時間；賠償須符合保單條款及獲批。</small></div>`;
   }
-  if (step === 4) body = `<div class="recovery-grid">${prioritizedOutcomes(j.concerns, j.expectations).map(label => `<article class="card recovery-outcome">${photo(8 + outcomes.indexOf(label))}<h2>${escapeHtml(label)}</h2></article>`).join('')}</div><p class="muted">保障能否支付及支付金額，須按保單條款和實際索償結果確認。</p>`;
+  if (step === 4) body = `<div class="recovery-grid">${prioritizedOutcomes(j.concerns, j.expectations).map(label => `<article class="card recovery-outcome">${photo(8 + outcomes.indexOf(label))}<h2>${escapeHtml(cardLabel(label, 'outcomes'))}</h2></article>`).join('')}</div><p class="muted">保障能否支付及支付金額，須按保單條款和實際索償結果確認。</p>`;
   render(`<div class="page-control"><button class="secondary" id="recovery-back">← 返回</button><span class="eyebrow">${String(step + 1).padStart(2,'0')} / 05</span></div><section class="hero"><h1>${escapeHtml(titles[step])}</h1>${step < 2 ? '<p class="support">可選擇多項，亦可以直接繼續。</p>' : ''}${body}<div class="actions actions--end"><button class="primary" id="recovery-next">${step === 4 ? '繼續了解保障' : '繼續'}</button><a class="button subtle" href="#/plans">直接查看方案</a></div></section>`);
   document.querySelector('#recovery-back').addEventListener('click', () => { if (!step) { location.hash = '#/'; return; } j.step = step - 1; persistUser(); recoveryPage(); });
   document.querySelector('#recovery-next').addEventListener('click', () => { if (step === 2 && !recoveryInputsComplete(j.confirmedInputs)) { setStatus('請填寫四項資料；沒有收入、儲蓄或保障可填 0。', true); return; } if (step === 4) { flow().currentStep = 8; persistUser(); location.hash = '#/flow'; return; } j.step = step + 1; persistUser(); recoveryPage(); });
@@ -466,7 +467,7 @@ function posterPage() {
     c.fillStyle = '#173c57'; c.font = 'bold 52px sans-serif'; c.fillText('你的休養保障總結', 75, 110);
     c.font = '30px sans-serif'; c.fillStyle = '#49687a'; c.fillText('以現有安排，規劃安心休養的時間', 75, 165);
     const rows = [
-      ['關注', j.concerns.join('、') || '沒有選擇'], ['期望', j.expectations.join('、') || '沒有選擇'],
+      ['關注', j.concerns.map(v => recoveryConfiguredText(datasets().Product_Content, `CI_JOURNEY_P01_CARD${concerns.indexOf(v) + 1}`, v)).join('、') || '沒有選擇'], ['期望', j.expectations.map(v => recoveryConfiguredText(datasets().Product_Content, `CI_JOURNEY_P02_CARD${expectations.indexOf(v) + 1}`, v)).join('、') || '沒有選擇'],
       ['每月開支 / 休養收入', `HK$${money(r.monthlyExpenses)} / HK$${money(r.monthlyIncome)}`],
       ['可動用儲蓄', `HK$${money(r.availableSavings)}`], ['現有危疾保障（須符合索償）', `HK$${money(r.existingProtection)}`],
       ['每月缺口', `HK$${money(r.monthlyShortfall)}`], ['只計儲蓄', r.savingsMonths === null ? '每月沒有缺口' : `約 ${r.savingsMonths.toFixed(1)} 個月`],

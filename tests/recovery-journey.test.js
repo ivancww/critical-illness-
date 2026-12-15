@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { concerns, expectations, outcomes, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, resolveRecoveryPageTitles, recoveryPageTitles } from '../src/domain/recovery-journey.js';
+import { concerns, expectations, outcomes, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, resolveRecoveryPageTitles, recoveryPageTitles, recoveryConfiguredText } from '../src/domain/recovery-journey.js';
 import { createMemoryStorage, loadUserState, saveUserState } from '../src/data/storage.js';
 
 test('scenario choices allow multiple selections and deselection', () => {
@@ -36,4 +36,9 @@ test('official page titles use configured values with legacy and disabled fallba
  assert.equal(titles[0], '自訂問題');
  assert.equal(titles[1], recoveryPageTitles[1]);
  assert.equal(titles[4], recoveryPageTitles[4]);
+});
+
+test('configured card text preserves a safe fallback', () => {
+ assert.equal(recoveryConfiguredText([{content_id:'CI_JOURNEY_P01_CARD1',title:'新文字',enabled:true}], 'CI_JOURNEY_P01_CARD1', '原文字'), '新文字');
+ assert.equal(recoveryConfiguredText([{content_id:'CI_JOURNEY_P01_CARD1',title:'新文字',enabled:false}], 'CI_JOURNEY_P01_CARD1', '原文字'), '原文字');
 });

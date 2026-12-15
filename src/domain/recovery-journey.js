@@ -40,3 +40,9 @@ export function resolveRecoveryPageTitles(records = []) {
     return !disabled && typeof row?.title === 'string' && row.title.trim() ? row.title.trim() : fallback;
   });
 }
+
+export function recoveryConfiguredText(records, id, fallback) {
+  const row = Array.isArray(records) ? records.find(item => item?.content_id === id) : null;
+  const disabled = row && (row.enabled === false || String(row.enabled).toLowerCase() === 'false' || String(row.enabled) === '0');
+  return !disabled && typeof row?.title === 'string' && row.title.trim() ? row.title.trim() : fallback;
+}
