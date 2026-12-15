@@ -23,6 +23,8 @@ const fs = require('node:fs');
       const bytes = fs.readFileSync(await download.path());
       assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
       assert.ok(bytes.length>10000);
+      fs.mkdirSync('test-screenshots',{recursive:true});
+      fs.writeFileSync(`test-screenshots/recovery-poster-generated-${name}.png`,bytes);
       await page.locator('#poster-share').click();
       await page.waitForFunction(()=>window.__sharedFile);
       assert.equal((await page.evaluate(()=>window.__sharedFile)).type,'image/png');
