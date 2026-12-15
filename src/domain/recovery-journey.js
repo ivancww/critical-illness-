@@ -7,7 +7,7 @@ export function toggleChoice(items, value) {
 }
 
 // Keep all four outcomes visible and stable while bringing related choices forward.
-export function prioritizedOutcomes(selectedConcerns = [], selectedExpectations = []) {
+export function prioritizedOutcomes(selectedConcerns = [], selectedExpectations = [], order = [0,1,2,3]) {
   const scores = [0, 0, 0, 0];
   for (const [index, weights] of [[0, [0, 1, 2]], [1, [1, 2]], [2, [3]], [3, [0]]]) {
     if (selectedConcerns.includes(concerns[index])) weights.forEach(i => scores[i]++);
@@ -16,7 +16,7 @@ export function prioritizedOutcomes(selectedConcerns = [], selectedExpectations 
     if (selectedExpectations.includes(expectations[index])) weights.forEach(i => scores[i]++);
   }
   return outcomes.map((label, index) => ({ label, index, score: scores[index] }))
-    .sort((a, b) => b.score - a.score || a.index - b.index).map(item => item.label);
+    .sort((a, b) => b.score - a.score || order.indexOf(a.index) - order.indexOf(b.index)).map(item => item.label);
 }
 
 export function recoveryInputsComplete(confirmed = {}) {
@@ -45,4 +45,36 @@ export function recoveryConfiguredText(records, id, fallback) {
   const row = Array.isArray(records) ? records.find(item => item?.content_id === id) : null;
   const disabled = row && (row.enabled === false || String(row.enabled).toLowerCase() === 'false' || String(row.enabled) === '0');
   return !disabled && typeof row?.title === 'string' && row.title.trim() ? row.title.trim() : fallback;
+}
+
+function configuredRow(records, id) {
+  const row = Array.isArray(records) ? records.find(item => item?.content_id === id) : null;
+  return row && row.enabled !== false && String(row.enabled).toLowerCase() !== 'false' && String(row.enabled) !== '0' ? row : null;
+}
+export function recoveryCardOrder(records, page) {
+  return [0,1,2,3].map(index => {
+    const row = configuredRow(records, `CI_JOURNEY_${page}_CARD${index + 1}`);
+    const value = Number(row?.sort_order);
+    return { index, order: row && Number.isFinite(value) && value > 0 ? value : index + 1 };
+  }).sort((a,b) => a.order - b.order || a.index - b.index).map(x => x.index);
+}
+export function recoverySpriteIndex(records, page, index) {
+  const row = configuredRow(records, `CI_JOURNEY_${page}_CARD${index + 1}`);
+  const match = /^sprite:(\d{1,2})$/.exec(String(row?.resource_ref || ''));
+  const fallback = ({P01:0,P02:4,P05:8}[page] || 0) + index;
+  return match && Number(match[1]) <= 11 ? Number(match[1]) : fallback;
+}
+export function recoveryPageOrder(records) {
+  const defaultOrder = [0,1,2,3,4];
+  const values = defaultOrder.map(i => {
+    const row = configuredRow(records, `CI_JOURNEY_P0${i+1}_TITLE`);
+    const order = Number(row?.sort_order);
+    return { index:i, order:row && Number.isFinite(order) && order > 0 ? order : i+1 };
+  }).sort((a,b) => a.order-b.order || a.index-b.index).map(x => x.index);
+  // Financial questions precede their calculations, and outcomes follow them.
+  return values.indexOf(0) < values.indexOf(2) && values.indexOf(1) < values.indexOf(2) && values.indexOf(2) < values.indexOf(3) && values.indexOf(3) < values.indexOf(4) ? values : defaultOrder;
+}
+export function recoveryExitRoute(records) {
+  const row = configuredRow(records, 'CI_JOURNEY_P05_TITLE');
+  return row?.short_text === '#/flow' ? row.short_text : '#/flow';
 }
