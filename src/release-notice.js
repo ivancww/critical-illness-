@@ -23,24 +23,29 @@ export function installReleaseNotice({ currentVersion, isDirty = () => false, fe
       let seen = null;
       try { seen = localStorage.getItem(key); } catch { /* continue without persistence */ }
       if (relation === 0 && seen === currentVersion) return;
-      const dialog = document.createElement('dialog');
+      const dialog = document.createElement(relation > 0 ? 'dialog' : 'section');
       const title = document.createElement('h2');
       title.textContent = relation > 0 ? '發現新版本' : `版本 ${currentVersion} 更新內容`;
       const detail = document.createElement('p');
       detail.textContent = relation > 0 ? `已有 ${info.version} 版本，請更新後繼續。` : String(info.notes || '頂欄預設收合，按一下可顯示原有導覽。');
       const button = document.createElement('button'); button.className = 'primary'; button.type = 'button'; button.textContent = relation > 0 ? '更新並重新載入' : '知道了';
-      dialog.append(title, detail, button); document.body.append(dialog); currentDialog = dialog;
+      dialog.append(title, detail, button);
+      if (relation > 0) document.body.append(dialog);
+      else {
+        dialog.setAttribute('role', 'status');
+        Object.assign(dialog.style, { margin:'12px auto', padding:'16px', maxWidth:'min(90vw, 680px)', background:'#f1f7fa', borderRadius:'12px' });
+        const main = document.querySelector('#main-content');
+        if (main) main.before(dialog); else document.body.append(dialog);
+      }
+      currentDialog = dialog;
       button.addEventListener('click', () => {
         if (relation > 0) { window.location.reload(); return; }
         try { localStorage.setItem(key, currentVersion); } catch { /* notice may reappear */ }
-        dialog.close(); dialog.remove(); currentDialog = null;
+        dialog.remove(); currentDialog = null;
       });
       dialog.addEventListener('cancel', event => { if (relation > 0) event.preventDefault(); });
       dialog.addEventListener('close', () => { if (currentDialog === dialog) { dialog.remove(); currentDialog = null; } });
-      if (relation > 0) { dialog.showModal(); } else {
-        Object.assign(dialog.style, { position:'fixed', inset:'auto 16px 16px auto', maxWidth:'min(90vw, 420px)', margin:'0', zIndex:'10000' });
-        dialog.show();
-      }
+      if (relation > 0) dialog.showModal();
     } catch { /* unavailable or offline: allow the existing shell to work */ }
     finally { busy = false; }
   }
