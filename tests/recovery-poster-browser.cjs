@@ -1,0 +1,36 @@
+// Synthetic rates and benefits; not a product quote.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+(async () => {
+  const browser = await chromium.launch({headless:true, executablePath:process.env.CHROMIUM_PATH || undefined});
+  try {
+    const cache = {structured:{Plans:[{plan_id:'SCE',plan_name:'測試方案',protection_style:'single',rate_basis:7800,active:true}],Benefits:[{plan_id:'SCE',benefit_type:'major_ci',payout_percent:100}],Claim_Rules:[],Health_Program:[],Product_Content:[],Settings_Versions:[]},premium:{SCE_MALE:{sheetName:'test',values:[['Simple Care Essence - Male (per hk$7800)'],['Age','Non-Smoker','Smoker'],[40,100,200]]}}};
+    const user = {flow:{monthlyNeed:30000,existingProtection:120000,desiredMonths:24},frontstage:{age:40,gender:'M',smoker:'non-smoker',sums:{SCE:7800},posterPlanId:'SCE',recoveryJourney:{step:4,concerns:[],expectations:[],monthlyIncome:10000,availableSavings:60000,recoveryYears:2,confirmedInputs:{income:true,expense:true,savings:true,protection:true}}}};
+    for (const [name,width,height] of [['mobile',390,844],['ipad',820,1180],['honor-unfolded',790,720]]) {
+      const page = await browser.newPage({viewport:{width,height},serviceWorkers:'block',acceptDownloads:true});
+      await page.addInitScript(({cache,user}) => {
+        localStorage.setItem('AVA_CI_OFFICIAL_CACHE_V2',JSON.stringify(cache));
+        localStorage.setItem('AVA_CI_USER_STATE_V1',JSON.stringify(user));
+        Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+        Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.__sharedFile = {name:data.files[0].name,type:data.files[0].type,size:data.files[0].size};}});
+      },{cache,user});
+      await page.route('https://script.google.com/**',r=>r.abort());
+      await page.goto('http://127.0.0.1:8765/#/poster');
+      await page.waitForSelector('#poster-save');
+      assert.equal(await page.locator('#poster-save').isEnabled(),true,'synthetic verified quote is ready');
+      const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#poster-save').click()]);
+      const bytes = fs.readFileSync(await download.path());
+      assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+      assert.ok(bytes.length>10000);
+      await page.locator('#poster-share').click();
+      await page.waitForFunction(()=>window.__sharedFile);
+      assert.equal((await page.evaluate(()=>window.__sharedFile)).type,'image/png');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+1),true,`${name} overflow`);
+      fs.mkdirSync('test-screenshots',{recursive:true});
+      await page.screenshot({path:`test-screenshots/recovery-poster-${name}.png`,fullPage:true});
+      console.log(`${name}: PNG save and mocked native share passed`);
+      await page.close();
+    }
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
