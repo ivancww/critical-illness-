@@ -875,5 +875,5 @@ function registerServiceWorker() {
 
 window.addEventListener('beforeunload', event => { if (dirty()) { event.preventDefault(); event.returnValue = ''; } });
 document.addEventListener('click', event => { if (canEdit && editMode === 'edit' && event.target.closest?.('a.brand')) { event.preventDefault(); editIndex = 0; editView(); } if (event.target?.id === 'retry-official') refreshOfficial(); });
-document.querySelector('[data-return-to-ava]')?.addEventListener('click', returnToAva); window.addEventListener('hashchange', route); route(); if (!state.official && canAdmin) setStatus('官方資料正在載入。'); refreshOfficial(); establishAdminAuthorization(); registerServiceWorker(); installReleaseNotice({ currentVersion: APP_VERSION, isDirty: dirty }); window.__AVA_CI_BOOT_OK__ = true; window.__AVA_CI_MARK_BOOT_OK__?.();
+document.querySelector('[data-return-to-ava]')?.addEventListener('click', returnToAva); window.addEventListener('hashchange', route); route(); if (!state.official && canAdmin) setStatus('官方資料正在載入。'); refreshOfficial(); establishAdminAuthorization(); registerServiceWorker(); if (!canAdmin && !unsupportedEntry) installReleaseNotice({ currentVersion: APP_VERSION, isDirty: dirty }); window.__AVA_CI_BOOT_OK__ = true; window.__AVA_CI_MARK_BOOT_OK__?.();
 export { supportSummary, state, verificationState };
