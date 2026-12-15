@@ -56,3 +56,13 @@ test('page ordering maintains dependencies and outcome priority stays first', ()
  assert.equal(prioritizedOutcomes([concerns[2]],[],[3,2,1,0])[0],outcomes[3]);
  assert.equal(prioritizedOutcomes([],[],[3,2,1,0])[0],outcomes[3]);
 });
+
+test('configured journey exit honors supported internal routes and rejects unsafe values', () => {
+  for (const route of ['#/flow', '#/plans', '#/comparison', '#/claims', '#/premiums', '#/presentation', '#/poster']) {
+    assert.equal(recoveryExitRoute([{content_id:'CI_JOURNEY_P05_TITLE', short_text:route, enabled:true}]), route);
+  }
+  for (const route of ['', 'https://example.invalid', '#/unknown', '//example.invalid']) {
+    assert.equal(recoveryExitRoute([{content_id:'CI_JOURNEY_P05_TITLE', short_text:route, enabled:true}]), '#/flow');
+  }
+  assert.equal(recoveryExitRoute([{content_id:'CI_JOURNEY_P05_TITLE', short_text:'#/plans', enabled:false}]), '#/flow');
+});

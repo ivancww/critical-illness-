@@ -76,5 +76,7 @@ export function recoveryPageOrder(records) {
 }
 export function recoveryExitRoute(records) {
   const row = configuredRow(records, 'CI_JOURNEY_P05_TITLE');
-  return row?.short_text === '#/flow' ? row.short_text : '#/flow';
+  const allowed = new Set(['#/flow', '#/plans', '#/comparison', '#/claims', '#/premiums', '#/presentation', '#/poster']);
+  const route = typeof row?.short_text === 'string' ? row.short_text.trim() : '';
+  return allowed.has(route) ? route : '#/flow';
 }
