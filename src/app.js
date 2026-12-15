@@ -483,7 +483,7 @@ function posterPage() {
     c.fillText('估算假設收入及開支持續不變，不代表康復時間。',75,1395);
     c.fillText('保障賠償須符合保單條款並獲批；保費以正式建議書為準。',75,1435);
     c.fillText('不包含未核實的附加保障，實際保障及條件以保單為準。',75,1475);
-    c.fillText(`投保 ${age} 歲 · ${gender === 'M' ? '男' : '女'} · ${smoker === 'smoker' ? '吸煙' : '非吸煙'}${id === 'OYS2' ? ` · 供款 ${term} 年` : ''}`,75,1515);
+    c.fillText(`投保 ${age} 歲 · ${gender === 'M' ? '男' : '女'} · ${smoker === 'smoker' ? '吸煙' : '非吸煙'}${id === 'OYS2' ? ` · 供款 ${term} 年` : ''} · 健康程式${healthProgramParticipating() ? '已參加（會費另計）' : '未參加'}`,75,1515);
     return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   };
   document.querySelector('#poster-save').addEventListener('click', async () => { const blob = await generate(); if (!blob) return setStatus('圖片未能製作', true); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'AVA-休養保障總結.png'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); });
