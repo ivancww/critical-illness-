@@ -1,3 +1,4 @@
+import { installReleaseNotice } from './release-notice.js?v=0.6.20';
 import { calculateRecoverySupport } from './domain/recovery-support.js?v=0.6.19';
 import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles, recoveryConfiguredText, recoveryCardOrder, recoverySpriteIndex, recoveryPageOrder, recoveryExitRoute } from './domain/recovery-journey.js?v=0.6.19';
 import { createDraft, createIntro, draftChanged, savePagesVerified, saveScenario } from './user-edit.js?v=0.6.19';
@@ -15,7 +16,7 @@ import { renderBrochureAction, renderPlanComparisonLayout } from './domain/front
 import { resolveAvaReturnContext } from './integration/return-context.js?v=0.6.19';
 import { uploadOfficialMedia, validateMediaFile } from './integration/firebase-media.js?v=0.6.19';
 import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.19';
-import { APP_VERSION } from './version.js?v=0.6.19';
+import { APP_VERSION } from './version.js?v=0.6.20';
 
 const main = document.querySelector('#main-content');
 const status = document.querySelector('#status');
@@ -874,5 +875,5 @@ function registerServiceWorker() {
 
 window.addEventListener('beforeunload', event => { if (dirty()) { event.preventDefault(); event.returnValue = ''; } });
 document.addEventListener('click', event => { if (canEdit && editMode === 'edit' && event.target.closest?.('a.brand')) { event.preventDefault(); editIndex = 0; editView(); } if (event.target?.id === 'retry-official') refreshOfficial(); });
-document.querySelector('[data-return-to-ava]')?.addEventListener('click', returnToAva); window.addEventListener('hashchange', route); route(); if (!state.official && canAdmin) setStatus('官方資料正在載入。'); refreshOfficial(); establishAdminAuthorization(); registerServiceWorker(); window.__AVA_CI_BOOT_OK__ = true; window.__AVA_CI_MARK_BOOT_OK__?.();
+document.querySelector('[data-return-to-ava]')?.addEventListener('click', returnToAva); window.addEventListener('hashchange', route); route(); if (!state.official && canAdmin) setStatus('官方資料正在載入。'); refreshOfficial(); establishAdminAuthorization(); registerServiceWorker(); if (!canAdmin && !unsupportedEntry) installReleaseNotice({ currentVersion: APP_VERSION, isDirty: dirty }); window.__AVA_CI_BOOT_OK__ = true; window.__AVA_CI_MARK_BOOT_OK__?.();
 export { supportSummary, state, verificationState };

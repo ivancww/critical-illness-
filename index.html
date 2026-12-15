@@ -12,7 +12,8 @@
 </head>
   <body>
     <div class="ava-shell" id="app">
-      <header class="app-header">
+      <button type="button" id="header-toggle" aria-controls="app-header" aria-expanded="false" aria-label="展開頂欄" style="display:block;width:100%;min-height:28px;padding:env(safe-area-inset-top) 0 0;border:0;border-radius:0;background:var(--ava-color-surface);color:inherit;box-shadow:none;font-size:16px;line-height:28px">⌄</button>
+      <header class="app-header" id="app-header" style="display:none">
         <a class="brand" href="#/" aria-label="AVA Critical Illness 首頁">
           <span class="brand-mark" aria-hidden="true">CI</span>
           <span><strong>生活支援預備金</strong><small>AVA Critical Illness</small><small class="app-version" id="app-version" aria-label="App version"></small></span>
@@ -22,6 +23,36 @@
           <a class="return-ava" href="https://ivancww.github.io/avaplatform/" data-return-to-ava aria-label="返回 AVA">← 返回 AVA</a>
         </nav>
       </header>
+      <script>
+        (() => {
+          const toggle = document.getElementById("header-toggle");
+          const header = document.getElementById("app-header");
+          const positionToggle = () => {
+            if (toggle.getAttribute("aria-expanded") !== "true") return;
+            const narrow = window.matchMedia("(max-width: 650px)").matches;
+            toggle.style.left = narrow ? "auto" : "50%";
+            toggle.style.right = narrow ? "0" : "";
+            toggle.style.transform = narrow ? "" : "translateX(-50%)";
+          };
+          window.addEventListener("resize", positionToggle);
+          toggle.addEventListener("click", () => {
+            const expanded = toggle.getAttribute("aria-expanded") !== "true";
+            header.style.display = expanded ? "" : "none";
+            toggle.setAttribute("aria-expanded", String(expanded));
+            toggle.setAttribute("aria-label", expanded ? "收合頂欄" : "展開頂欄");
+            toggle.textContent = expanded ? "⌃" : "⌄";
+            toggle.style.position = expanded ? "absolute" : "";
+            toggle.style.top = expanded ? "env(safe-area-inset-top)" : "";
+            toggle.style.left = "";
+            toggle.style.right = "";
+            toggle.style.transform = "";
+            toggle.style.width = expanded ? "44px" : "100%";
+            toggle.style.padding = expanded ? "0" : "env(safe-area-inset-top) 0 0";
+            toggle.style.zIndex = expanded ? "2" : "";
+            if (expanded) positionToggle();
+          });
+        })();
+      </script>
       <main id="main-content" tabindex="-1"></main>
       <div id="status" class="status" role="status" aria-live="polite"></div>
     </div>
@@ -66,6 +97,6 @@
       })();
     </script>
     <script src="./src/integration/firebase-media-bootstrap.js?v=0.6.19"></script>
-    <script type="module" src="./src/app.js?v=0.6.19"></script>
+    <script type="module" src="./src/app.js?v=0.6.20"></script>
   </body>
 </html>
