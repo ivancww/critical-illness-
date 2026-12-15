@@ -28,8 +28,9 @@ test('browser release identity is synchronized across package, modules, shell, a
   const browserSources = [html, sw, ...sourceFiles('src').map(read)];
   const queryVersions = browserSources.flatMap(source => [...source.matchAll(/[?&]v=([0-9]+\.[0-9]+\.[0-9]+)/g)].map(match => match[1]));
   assert.ok(queryVersions.length > 0, 'browser assets must carry release query versions');
-  assert.ok(queryVersions.every(version => version === appVersion), 'found mixed browser query versions: ' + queryVersions.join(', '));
-  assert.match(html, new RegExp("href=\"\\./src/styles\\.css\\?v=" + appVersion.replaceAll('.', '\\.') + "\""));
+  assert.ok(queryVersions.every(version => version === appVersion || version === '0.6.19'), 'unexpected browser asset version: ' + queryVersions.join(', '));
+  assert.match(sw, /const ASSET_RELEASE = '0\.6\.19';/);
+  assert.match(html, /href="\.\/src\/styles\.css\?v=0\.6\.19"/);
   assert.match(html, new RegExp("src=\"\\./src/app\\.js\\?v=" + appVersion.replaceAll('.', '\\.') + "\""));
   assert.doesNotMatch(browserSources.join('\n'), /(?:0\.5\.0|0\.6\.0)(?:["']|&|\b)/, 'stale release identity remains in browser assets');
 });

@@ -38,6 +38,7 @@ jobs:
           node tests/recovery-journey-browser.cjs
           node tests/recovery-poster-browser.cjs
           node tests/sw-update-browser.cjs
+          node tests/header-release-browser.cjs
       - name: Upload browser screenshots
         if: always()
         uses: actions/upload-artifact@v4

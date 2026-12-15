@@ -33,6 +33,13 @@
             toggle.setAttribute("aria-expanded", String(expanded));
             toggle.setAttribute("aria-label", expanded ? "收合頂欄" : "展開頂欄");
             toggle.textContent = expanded ? "⌃" : "⌄";
+            toggle.style.position = expanded ? "absolute" : "";
+            toggle.style.top = expanded ? "env(safe-area-inset-top)" : "";
+            toggle.style.left = expanded ? "50%" : "";
+            toggle.style.transform = expanded ? "translateX(-50%)" : "";
+            toggle.style.width = expanded ? "44px" : "100%";
+            toggle.style.padding = expanded ? "0" : "env(safe-area-inset-top) 0 0";
+            toggle.style.zIndex = expanded ? "2" : "";
           });
         })();
       </script>
@@ -80,6 +87,6 @@
       })();
     </script>
     <script src="./src/integration/firebase-media-bootstrap.js?v=0.6.19"></script>
-    <script type="module" src="./src/app.js?v=0.6.19"></script>
+    <script type="module" src="./src/app.js?v=0.6.20"></script>
   </body>
 </html>
