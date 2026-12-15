@@ -22,3 +22,21 @@ export function prioritizedOutcomes(selectedConcerns = [], selectedExpectations 
 export function recoveryInputsComplete(confirmed = {}) {
   return ['income', 'expense', 'savings', 'protection'].every(key => confirmed[key] === true);
 }
+
+// Official page titles use existing Product_Content records; missing or disabled
+// records fall back independently so legacy/offline caches remain usable.
+export const recoveryPageTitles = [
+  '假如需要停低工作休養，你最擔心甚麼？',
+  '如果需要休養，你希望自己可以怎樣生活？',
+  '現有安排，能否支持你安心休養？',
+  '現有安排，可以支持你幾耐？',
+  '如果可以建立一份保障，對你的生活有甚麼幫助？'
+];
+export function resolveRecoveryPageTitles(records = []) {
+  return recoveryPageTitles.map((fallback, index) => {
+    const id = `CI_JOURNEY_P0${index + 1}_TITLE`;
+    const row = records.find(item => item && item.content_id === id);
+    const disabled = row && (row.enabled === false || String(row.enabled).toLowerCase() === 'false' || String(row.enabled) === '0');
+    return !disabled && typeof row?.title === 'string' && row.title.trim() ? row.title.trim() : fallback;
+  });
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { concerns, expectations, outcomes, prioritizedOutcomes, toggleChoice, recoveryInputsComplete } from '../src/domain/recovery-journey.js';
+import { concerns, expectations, outcomes, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, resolveRecoveryPageTitles, recoveryPageTitles } from '../src/domain/recovery-journey.js';
 import { createMemoryStorage, loadUserState, saveUserState } from '../src/data/storage.js';
 
 test('scenario choices allow multiple selections and deselection', () => {
@@ -29,4 +29,11 @@ test('all financial values require explicit confirmation, including zero', () =>
   assert.equal(recoveryInputsComplete(), false);
   assert.equal(recoveryInputsComplete({income: true, expense: true, savings: true}), false);
   assert.equal(recoveryInputsComplete({income: true, expense: true, savings: true, protection: true}), true);
+});
+
+test('official page titles use configured values with legacy and disabled fallback', () => {
+ const titles = resolveRecoveryPageTitles([{content_id:'CI_JOURNEY_P01_TITLE',title:'自訂問題',enabled:true},{content_id:'CI_JOURNEY_P02_TITLE',title:'不顯示',enabled:false}]);
+ assert.equal(titles[0], '自訂問題');
+ assert.equal(titles[1], recoveryPageTitles[1]);
+ assert.equal(titles[4], recoveryPageTitles[4]);
 });
