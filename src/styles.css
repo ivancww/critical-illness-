@@ -315,3 +315,11 @@ textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 .premium-normal-toggle:checked ~ .premium-schedule-scroll .premium-normal, .premium-normal-toggle:checked ~ .premium-schedule-later .premium-normal { display: inline; }
 
 .premium-pair { white-space: nowrap; }
+
+/* Recovery scenario cards */
+.recovery-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; }
+.recovery-card, .recovery-outcome { overflow:hidden; padding:0; text-align:left; border-radius:1rem; }
+.recovery-card > span:last-child, .recovery-outcome h2 { display:block; padding:1rem; margin:0; font-size:1rem; }
+.recovery-photo { display:block; width:100%; aspect-ratio:1 / 1; background-image:url('../assets/recovery-scenarios.png'); background-size:400% 300%; background-repeat:no-repeat; }
+@media (max-width:800px) { .recovery-grid {grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media (max-width:360px) { .recovery-grid {gap:.5rem;} }

@@ -1,7 +1,7 @@
-import { premiumMatrixHasExpectedHeaders, adjustmentAvailability } from '../data/data-api.js?v=0.6.18';
-import { calculateDementiaParkinsonClaim, createCancerState, payCancerOptionA, payCancerOptionBMonth, payInitialCancerClaim, remainingCancerOptionBMonths } from './claim-engine.js?v=0.6.18';
-import { translateProtectionToMonths } from './flow-state.js?v=0.6.18';
-import { resolveBenefits, resolveClaimRules } from './product-engine.js?v=0.6.18';
+import { premiumMatrixHasExpectedHeaders, adjustmentAvailability } from '../data/data-api.js?v=0.6.19';
+import { calculateDementiaParkinsonClaim, createCancerState, payCancerOptionA, payCancerOptionBMonth, payInitialCancerClaim, remainingCancerOptionBMonths } from './claim-engine.js?v=0.6.19';
+import { translateProtectionToMonths } from './flow-state.js?v=0.6.19';
+import { resolveBenefits, resolveClaimRules } from './product-engine.js?v=0.6.19';
 
 const positive = value => Number.isFinite(Number(value)) && Number(value) > 0;
 const active = row => row?.enabled !== false && row?.active !== false;
