@@ -1,5 +1,6 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 (async () => {
  const browser = await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH || undefined});
  try {
@@ -12,6 +13,9 @@ const assert = require('node:assert/strict');
    assert.equal(await header.isVisible(),false); assert.equal(await toggle.getAttribute('aria-expanded'),'false');
    await toggle.click(); assert.equal(await header.isVisible(),true); assert.equal(await toggle.getAttribute('aria-expanded'),'true');
    assert.equal(await header.locator('[data-return-to-ava]').count(),1);
+   const collisions = await page.evaluate(() => { const t=document.querySelector('#header-toggle').getBoundingClientRect(); return [...document.querySelectorAll('#app-header .brand, #app-header .top-nav')].some(e => { const r=e.getBoundingClientRect(); return t.left<r.right && t.right>r.left && t.top<r.bottom && t.bottom>r.top; }); });
+   assert.equal(collisions,false,`${name} toggle overlaps existing header controls`);
+   fs.mkdirSync('test-screenshots',{recursive:true}); await page.screenshot({path:`test-screenshots/header-expanded-${name}.png`});
    const navBefore=await header.locator('.top-nav').boundingBox();
    await toggle.evaluate(e=>e.style.visibility='hidden');
    const navAfter=await header.locator('.top-nav').boundingBox();
