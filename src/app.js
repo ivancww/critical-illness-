@@ -477,13 +477,35 @@ function posterPage() {
       ['選定方案及基本保額', `${planName(plan)} · HK$${money(sum)}`], ['參考年繳保費', `HK$${money(quote.annual)}`],
       ['假設現有及新保障成功索償', r.monthlyShortfall === 0 ? '每月沒有缺口' : `約 ${((r.availableSavings+r.existingProtection+payout.amount)/r.monthlyShortfall).toFixed(1)} 個月`]
     ];
+    c.font = '28px sans-serif';
+    const wrap = (value, width) => {
+      const lines = []; let line = '';
+      for (const char of String(value)) {
+        if (line && c.measureText(line + char).width > width) { lines.push(line); line = ''; }
+        line += char;
+      }
+      lines.push(line); return lines;
+    };
+    const layout = rows.map(([label, value]) => {
+      const labels = wrap(label, 365), values = wrap(value, 650);
+      return { labels, values, height: 86 + (Math.max(labels.length, values.length) - 1) * 36 };
+    });
+    const footerY = Math.max(1395, 235 + layout.reduce((sum, row) => sum + row.height, 0) + 35);
+    canvas.height = Math.max(1600, footerY + 205);
+    c.fillStyle = '#f2f7fa'; c.fillRect(0,0,1200,canvas.height);
+    c.fillStyle = '#173c57'; c.font = 'bold 52px sans-serif'; c.fillText('你的休養保障總結', 75, 110);
+    c.font = '30px sans-serif'; c.fillStyle = '#49687a'; c.fillText('以現有安排，規劃安心休養的時間', 75, 165);
     let y = 235; c.font = '28px sans-serif';
-    for (const [label, value] of rows) { c.fillStyle = '#49687a'; c.fillText(label,75,y); c.fillStyle = '#173c57'; let line = ''; let lines = 0; for (const char of String(value)) { if (line && c.measureText(line + char).width > 650) { c.fillText(line,465,y + lines * 36); line = ''; lines++; } line += char; } c.fillText(line,465,y + lines * 36); y += 86 + lines * 36; }
+    for (const row of layout) {
+      c.fillStyle = '#49687a'; row.labels.forEach((line,i) => c.fillText(line,75,y+i*36));
+      c.fillStyle = '#173c57'; row.values.forEach((line,i) => c.fillText(line,465,y+i*36));
+      y += row.height;
+    }
     c.font = '23px sans-serif'; c.fillStyle = '#49687a';
-    c.fillText('估算假設收入及開支持續不變，不代表康復時間。',75,1395);
-    c.fillText('保障賠償須符合保單條款並獲批；保費以正式建議書為準。',75,1435);
-    c.fillText('不包含未核實的附加保障，實際保障及條件以保單為準。',75,1475);
-    c.fillText(`投保 ${age} 歲 · ${gender === 'M' ? '男' : '女'} · ${smoker === 'smoker' ? '吸煙' : '非吸煙'}${id === 'OYS2' ? ` · 供款 ${term} 年` : ''} · 健康程式${healthProgramParticipating() ? '已參加（會費另計）' : '未參加'}`,75,1515);
+    c.fillText('估算假設收入及開支持續不變，不代表康復時間。',75,footerY);
+    c.fillText('保障賠償須符合保單條款並獲批；保費以正式建議書為準。',75,footerY+40);
+    c.fillText('不包含未核實的附加保障，實際保障及條件以保單為準。',75,footerY+80);
+    c.fillText(`投保 ${age} 歲 · ${gender === 'M' ? '男' : '女'} · ${smoker === 'smoker' ? '吸煙' : '非吸煙'}${id === 'OYS2' ? ` · 供款 ${term} 年` : ''} · 健康程式${healthProgramParticipating() ? '已參加（會費另計）' : '未參加'}`,75,footerY+120);
     return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   };
   document.querySelector('#poster-save').addEventListener('click', async () => { const blob = await generate(); if (!blob) return setStatus('圖片未能製作', true); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'AVA-休養保障總結.png'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); });
