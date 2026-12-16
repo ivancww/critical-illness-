@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
       const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
       await page.addInitScript(({cache,vitality})=>{ localStorage.setItem('AVA_CI_OFFICIAL_CACHE_V2',JSON.stringify(cache));if (!localStorage.getItem('AVA_CI_USER_STATE_V1')) localStorage.setItem('AVA_CI_USER_STATE_V1',JSON.stringify({flow:{monthlyNeed:30000,desiredMonths:24,protectionStyle:'compare'},frontstage:{age:30,diagnosisAge:35,vitality,sums:{SCE:78000,OYS2:78000}}})); },{cache,vitality});
       await page.route('https://script.google.com/**',r=>r.abort());
-      await page.goto('http://127.0.0.1:8765/?avaEntry=frontend#/plans');
+      await page.goto('http://127.0.0.1:8765/?avaEntry=frontend'); await page.evaluate(() => location.hash = '#/plan-comparison');
       const sce=page.locator('#sum-SCE'),oys=page.locator('#sum-OYS2'); await sce.waitFor();
       for (const [input,id] of [[sce,'SCE'],[oys,'OYS2']]) {
         await input.click(); await input.press('ControlOrMeta+A'); await input.press('Backspace');

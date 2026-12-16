@@ -80,9 +80,9 @@ jobs:
       - name: Assemble Critical Illness site
         run: |
           mkdir -p _site
-          cp index.html manifest.json package.json sw.js _site/
+          cp index.html manifest.json package.json release.json sw.js _site/
           cp recruit-return.js _site/
-          cp -R src _site/src
+          cp -R src assets _site/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

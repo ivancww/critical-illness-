@@ -10,8 +10,9 @@ test('actual comparison route renders one shared payout with scenario breakdown 
   const user={flow:{monthlyNeed:30000,desiredMonths:24,protectionStyle:'compare'},frontstage:{age:40,diagnosisAge:51,sums:{SCE:500000,OYS2:500000},comparisonClaimType:'early'}};
   globalThis.localStorage={getItem(k){return k==='AVA_CI_OFFICIAL_CACHE_V2'?JSON.stringify(cache):k==='AVA_CI_USER_STATE_V1'?JSON.stringify(user):null},setItem(){}};
   globalThis.document={querySelector(s){return s==='#main-content'?main:dummy},querySelectorAll(s){return s==='[data-plan-claim]'?[{dataset:{claimType:'major'},addEventListener(n,cb){handlers.major=cb}},{dataset:{claimType:'early'},addEventListener(n,cb){handlers.early=cb}}]:[]},getElementById(){return dummy},body:dummy,addEventListener(){},visibilityState:'visible'};
-  globalThis.window=globalThis;globalThis.addEventListener=(name,cb)=>{handlers[name]=cb};globalThis.location={search:'',hash:'#/plans',href:'https://example.test/#/plans'};globalThis.history={replaceState(){}};Object.defineProperty(globalThis,'navigator',{value:{},configurable:true});globalThis.fetch=()=>new Promise(()=>{});
+  globalThis.window=globalThis;globalThis.addEventListener=(name,cb)=>{handlers[name]=cb};globalThis.location={search:'',hash:'',href:'https://example.test/#/plans'};globalThis.history={replaceState(){}};Object.defineProperty(globalThis,'navigator',{value:{},configurable:true});globalThis.fetch=()=>new Promise(()=>{});
   const app = await import('../src/app.js?payout-render');
+  globalThis.location.hash='#/plan-comparison'; handlers.hashchange();
   assert.equal((main.innerHTML.match(/data-plan-card=/g)||[]).length,2);
   assert.equal((main.innerHTML.match(/data-shared-payout-card/g)||[]).length,1);
   assert.equal((main.innerHTML.match(/role="img" aria-label="早期疾病/g)||[]).length,1);

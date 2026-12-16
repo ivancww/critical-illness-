@@ -66,7 +66,7 @@ test('actual premium route renders figures from customer state and keeps total p
   assert.match(main.innerHTML,/HK\$180/);
   handlers['#premium-vitality:change']({target:{value:'no'}});
   assert.match(main.innerHTML,/HK\$200/);
-  globalThis.location.hash='#/plans'; handlers.hashchange();
+  globalThis.location.hash='#/plan-comparison'; handlers.hashchange();
   assert.equal((main.innerHTML.match(/data-plan-card=/g) || []).length,2);
   assert.doesNotMatch(main.innerHTML,/premium-summary|年繳保費|原年繳保費|id="health-program"/);
   assert.match(main.innerHTML,/主要危疾/); assert.match(main.innerHTML,/查看保障疾病種類/);
@@ -85,7 +85,7 @@ test('actual premium route renders figures from customer state and keeps total p
   handlers['#premium-mode:change']({target:{value:'monthly'}}); assert.match(main.innerHTML,/id="premium-age"[^>]*value="0"/);
   handlers['#premium-age:change']({target:{value:''}}); assert.equal(app.state.user.frontstage.age,null); assert.match(main.innerHTML,/id="premium-age"[^>]*value=""/);
   handlers['#premium-age:change']({target:{value:'41'}});
-  globalThis.location.hash='#/plans'; handlers.hashchange(); assert.match(main.innerHTML,/id="plan-age"[^>]*value="41"/);
+  globalThis.location.hash='#/plan-comparison'; handlers.hashchange(); assert.match(main.innerHTML,/id="plan-age"[^>]*value="41"/);
   globalThis.location.hash='#/premiums'; handlers.hashchange();
   assert.match(main.innerHTML,/每月保費：VERIFY REQUIRED/);
 });

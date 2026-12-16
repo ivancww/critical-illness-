@@ -48,8 +48,8 @@ test('rendering and entry routing do not depend on worker success', () => {
 test('Pages workflow publishes the shell and source tree from main', () => {
   const workflow = fs.readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
   assert.match(workflow, /branches:\s*\n\s*- main/);
-  assert.match(workflow, /cp index\.html manifest\.json package\.json sw\.js _site\//);
-  assert.match(workflow, /cp -R src _site\/src/);
+  assert.match(workflow, /cp index\.html manifest\.json package\.json release\.json sw\.js _site\//);
+  assert.match(workflow, /cp -R src assets _site\//);
 });
 
 test('Pages artifact contains every static ES module dependency', () => {

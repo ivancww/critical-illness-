@@ -6,7 +6,7 @@ const fs = require('node:fs');
   const browser = await chromium.launch({headless:true, executablePath:process.env.CHROMIUM_PATH || undefined});
   try {
     const cache = {structured:{Plans:[{plan_id:'SCE',plan_name:'測試方案',protection_style:'single',rate_basis:7800,active:true}],Benefits:[{plan_id:'SCE',benefit_type:'major_ci',payout_percent:100}],Claim_Rules:[],Health_Program:[],Product_Content:[{content_id:'CI_JOURNEY_P01_CARD1',title:'每月收入中斷及家庭生活開支的長期安排'.repeat(12),enabled:true}],Settings_Versions:[]},premium:{SCE_MALE:{sheetName:'test',values:[['Simple Care Essence - Male (per hk$7800)'],['Age','Non-Smoker','Smoker'],[40,100,200]]}}};
-    const user = {flow:{monthlyNeed:30000,existingProtection:120000,desiredMonths:24},frontstage:{age:40,gender:'M',smoker:'non-smoker',sums:{SCE:7800},posterPlanId:'SCE',recoveryJourney:{step:4,concerns:['每月收入中斷','影響家人的生活質素','多年累積的儲蓄被消耗','未完全康復便需要復工'],expectations:['安心休養，不急於復工','維持家人原有生活質素','保留原有儲蓄及人生計劃','自主安排康復及休養時間'],monthlyIncome:10000,availableSavings:60000,recoveryYears:2,confirmedInputs:{income:true,expense:true,savings:true,protection:true}}}};
+    const user = {flow:{monthlyNeed:30000,existingProtection:120000,desiredMonths:24},frontstage:{age:40,gender:'M',smoker:'non-smoker',sums:{SCE:7800},posterPlanId:'SCE',recoveryJourney:{step:4,concerns:['每月收入中斷','影響家人的生活質素','多年累積的儲蓄被消耗','未完全康復便需要復工'],expectations:['安心休養，不急於復工','維持家人原有生活質素','保留原有儲蓄及人生計劃','自主安排康復及休養時間'],monthlyIncome:10000,availableSavings:60000,recoveryYears:2,targetMonths:24,confirmedInputs:{income:true,expense:true,savings:true,protection:true}}}};
     for (const [name,width,height] of [['mobile',390,844],['ipad',820,1180],['honor-unfolded',790,720]]) {
       const page = await browser.newPage({viewport:{width,height},serviceWorkers:'block',acceptDownloads:true});
       await page.addInitScript(({cache,user}) => {
@@ -16,7 +16,7 @@ const fs = require('node:fs');
         Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.__sharedFile = {name:data.files[0].name,type:data.files[0].type,size:data.files[0].size};}});
       },{cache,user});
       await page.route('https://script.google.com/**',r=>r.abort());
-      await page.goto('http://127.0.0.1:8765/#/poster');
+      await page.goto('http://127.0.0.1:8765/'); await page.evaluate(() => location.hash = '#/poster');
       await page.waitForSelector('#poster-save');
       assert.equal(await page.locator('#poster-save').isEnabled(),true,'synthetic verified quote is ready');
       const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#poster-save').click()]);
