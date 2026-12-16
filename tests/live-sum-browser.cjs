@@ -31,7 +31,7 @@ const assert = require('node:assert/strict');
       assert.match(await page.locator('[data-plan-card="OYS2"] .protection-rows').innerText(),new RegExp(vitality?'HK\\$85,800':'HK\\$78,000'));
       await page.context().grantPermissions(['clipboard-read','clipboard-write']); await page.evaluate(()=>navigator.clipboard.writeText('100000')); await oys.click(); await oys.press('ControlOrMeta+A'); await oys.press('ControlOrMeta+V'); assert.equal(await oys.inputValue(),'100,000');
       assert.match(await payout.innerText(),new RegExp(vitality?'HK\\$210,000':'HK\\$200,000'));
-      await page.reload();assert.equal(await oys.inputValue(),'100,000'); assert.equal(await sce.inputValue(),'100,000');
+      await page.reload(); await page.evaluate(() => location.hash = '#/plan-comparison'); assert.equal(await oys.inputValue(),'100,000'); assert.equal(await sce.inputValue(),'100,000');
       await page.close();console.log(`${name} vitality=${vitality}: passed`);
     }
   } finally {await browser.close();}
