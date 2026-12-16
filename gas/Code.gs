@@ -240,14 +240,35 @@ function readStructured_() {
   return data;
 }
 
+// Read the official adjustment table. Non-numeric cells remain unavailable.
+function readOys2Adjustment_() {
+  const sheet = book_().getSheetByName('OYS2_Sum_Assured_Adjustment');
+  if (!sheet) return null;
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 8 || String(values[0][0]).trim() !== '原有保額（US$）' ||
+      String(values[0][4]).trim() !== '調整值幣別' || String(values[0][5]).trim() !== 'USD' ||
+      String(values[1][4]).trim() !== '美元兌港幣匯率' || Number(values[1][5]) !== 7.8 ||
+      String(values[2][5]).trim() !== 'HKD' || Number(values[3][5]) !== 7800 ||
+      ![10,18,25].every(function(n,i) { return String(values[0][i+1]).trim() === n+'年供'; })) return null;
+  const edges = [10000,20000,40000,80000,130000,250000,500000];
+  const rows = edges.map(function(min,i) {
+    const label = String(values[i+1][0]).replace(/,/g,'').trim();
+    const expected = i === 6 ? '500000或以上' : String(min)+'–'+String(edges[i+1]-1);
+    if (label !== expected) throw new Error('Unexpected OYS2 adjustment band');
+    const rate = function(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null; };
+    return {minUsd:min,maxUsd:edges[i+1] || null,pay10:rate(values[i+1][1]),pay18:rate(values[i+1][2]),pay25:rate(values[i+1][3])};
+  });
+  return {status:'AVAILABLE',adjustmentCurrency:'USD',baseRateCurrency:'HKD',hkdPerUsd:7.8,rateBasisHkd:7800,bandMaxExclusive:true,rows:rows};
+}
+
 function readPremium_() {
   const result = {};
-
   Object.keys(CONFIG.PREMIUM_SHEETS).forEach(function (key) {
     const raw = rawSheet_(CONFIG.PREMIUM_SHEETS[key]);
     result[key] = [raw.headers].concat(raw.rows);
   });
-
+  // A missing or malformed adjustment must not block the other premium tables.
+  try { const adjustment = readOys2Adjustment_(); if (adjustment) result.OYS2_ADJUSTMENT = adjustment; } catch (_) {}
   return result;
 }
 

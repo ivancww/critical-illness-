@@ -62,7 +62,9 @@ export function recoverySpriteIndex(records, page, index) {
   const row = configuredRow(records, `CI_JOURNEY_${page}_CARD${index + 1}`);
   const match = /^sprite:(\d{1,2})$/.exec(String(row?.resource_ref || ''));
   const fallback = ({P01:0,P02:4,P05:8}[page] || 0) + index;
-  return match && Number(match[1]) <= 11 ? Number(match[1]) : fallback;
+  const sprite = match && Number(match[1]) <= 11 ? Number(match[1]) : fallback;
+  // Preserve existing Sheet IDs while matching the new photographs to their titles.
+  return page === 'P02' ? (({4:4, 5:6, 6:7, 7:5})[sprite] ?? sprite) : sprite;
 }
 export function recoveryPageOrder(records) {
   const defaultOrder = [0,1,2,3,4];
