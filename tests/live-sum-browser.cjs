@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
       const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
       await page.addInitScript(({cache,vitality})=>{ localStorage.setItem('AVA_CI_OFFICIAL_CACHE_V2',JSON.stringify(cache));if (!localStorage.getItem('AVA_CI_USER_STATE_V1')) localStorage.setItem('AVA_CI_USER_STATE_V1',JSON.stringify({flow:{monthlyNeed:30000,desiredMonths:24,protectionStyle:'compare'},frontstage:{age:30,diagnosisAge:35,vitality,sums:{SCE:78000,OYS2:78000}}})); },{cache,vitality});
       await page.route('https://script.google.com/**',r=>r.abort());
-      await page.goto('http://127.0.0.1:8765/?avaEntry=frontend#/plans');
+      await page.goto('http://127.0.0.1:8765/?avaEntry=frontend'); await page.evaluate(() => location.hash = '#/plan-comparison');
       const sce=page.locator('#sum-SCE'),oys=page.locator('#sum-OYS2'); await sce.waitFor();
       for (const [input,id] of [[sce,'SCE'],[oys,'OYS2']]) {
         await input.click(); await input.press('ControlOrMeta+A'); await input.press('Backspace');
@@ -31,7 +31,7 @@ const assert = require('node:assert/strict');
       assert.match(await page.locator('[data-plan-card="OYS2"] .protection-rows').innerText(),new RegExp(vitality?'HK\\$85,800':'HK\\$78,000'));
       await page.context().grantPermissions(['clipboard-read','clipboard-write']); await page.evaluate(()=>navigator.clipboard.writeText('100000')); await oys.click(); await oys.press('ControlOrMeta+A'); await oys.press('ControlOrMeta+V'); assert.equal(await oys.inputValue(),'100,000');
       assert.match(await payout.innerText(),new RegExp(vitality?'HK\\$210,000':'HK\\$200,000'));
-      await page.reload();assert.equal(await oys.inputValue(),'100,000'); assert.equal(await sce.inputValue(),'100,000');
+      await page.reload(); await page.evaluate(() => location.hash = '#/plan-comparison'); assert.equal(await oys.inputValue(),'100,000'); assert.equal(await sce.inputValue(),'100,000');
       await page.close();console.log(`${name} vitality=${vitality}: passed`);
     }
   } finally {await browser.close();}

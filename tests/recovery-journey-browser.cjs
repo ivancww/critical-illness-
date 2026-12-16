@@ -1,14 +1,19 @@
 const { chromium } = require('playwright');
-(async()=>{ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-for(const [width,height] of [[390,844],[768,1024],[1114,705]]){ const page=await browser.newPage({viewport:{width,height}}); await page.goto('http://127.0.0.1:8765/#/recovery',{waitUntil:'domcontentloaded'}); await page.waitForSelector('[data-recovery-choice]'); await page.locator('#recovery-next').click(); await page.locator('#recovery-next').click(); if (!(await page.locator('h1').innerText()).includes('現有安排')) throw Error('optional selection'); await page.locator('#recovery-back').click(); await page.locator('#recovery-back').click(); await page.locator('[data-recovery-choice]').first().click(); if (!(await page.locator('h1').innerText()).includes('最擔心')) throw Error('automatic advance'); await page.locator('[data-recovery-choice]').nth(1).click(); if(await page.locator('[aria-pressed=true]').count()!==2)throw Error('multiselect'); await page.locator('[data-recovery-choice]').first().click(); if(await page.locator('[aria-pressed=true]').count()!==1)throw Error('deselect'); await page.locator('#recovery-next').click(); await page.locator('#recovery-next').click(); await page.locator('#recovery-income').fill('10000'); await page.locator('#recovery-expense').fill('30000'); await page.locator('#recovery-savings').fill('60000'); await page.locator('#recovery-protection').fill('120000'); await page.locator('#recovery-next').click(); if(!(await page.locator('body').innerText()).includes('20,000'))throw Error('calculation'); if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('overflow'); await page.reload(); await page.waitForSelector('[data-recovery-years]'); if(!(await page.locator('body').innerText()).includes('60,000'))throw Error('persistence'); await page.locator('#recovery-next').click(); if(await page.locator('.recovery-outcome').count()!==4)throw Error('outcomes'); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => !!navigator.serviceWorker.controller); await page.context().setOffline(true); await page.reload({waitUntil:'domcontentloaded'}); await page.waitForSelector('.recovery-outcome'); if (await page.locator('.recovery-outcome').count() !== 4) throw Error('offline journey'); await page.context().setOffline(false); console.log(`PASS ${width}x${height} with offline reload`); await page.close(); }
-const routed = await browser.newPage({serviceWorkers:'block'});
-await routed.addInitScript(() => {
-  localStorage.setItem('AVA_CI_OFFICIAL_CACHE_V2',JSON.stringify({structured:{Plans:[],Benefits:[],Claim_Rules:[],Health_Program:[],Settings_Versions:[],Product_Content:[{content_id:'CI_JOURNEY_P05_TITLE',title:'測試',short_text:'#/plans',enabled:true}]},premium:{}}));
-  localStorage.setItem('AVA_CI_USER_STATE_V1',JSON.stringify({flow:{monthlyNeed:30000,existingProtection:0},frontstage:{recoveryJourney:{step:4,concerns:[],expectations:[],monthlyIncome:0,availableSavings:0,recoveryYears:1,confirmedInputs:{income:true,expense:true,savings:true,protection:true}}}}));
-});
-await routed.route('https://script.google.com/**',r=>r.abort());
-await routed.goto('http://127.0.0.1:8765/#/recovery');
-await routed.locator('#recovery-next').click();
-await routed.waitForURL('**/#/plans');
-console.log('PASS configured recovery exit to plans');
-await routed.close(); await browser.close(); })().catch(e=>{console.error(e);process.exit(1)});
+const assert = require('node:assert/strict');
+(async () => {
+ const browser = await chromium.launch({headless:true,args:['--no-sandbox']});
+ try { for (const [width,height] of [[390,844],[768,1024],[375,812],[790,720]]) {
+  const page=await browser.newPage({viewport:{width,height}});
+  await page.goto('http://127.0.0.1:8765/'); await page.locator('a[href="#/recovery"]').first().click(); await page.locator('.recovery-photo').first().waitFor();
+  for (let i=0;i<2;i++) { assert.equal(await page.locator('.recovery-photo').count(),4); const img=await page.locator('.recovery-photo').first().evaluate(e=>({height:e.offsetHeight,background:getComputedStyle(e).backgroundImage})); assert.ok(img.height>0 && img.background.includes('recovery-scenarios.png')); await page.locator('#recovery-next').click(); }
+  await page.locator('#recovery-next').click(); assert.match(await page.locator('#status').innerText(),/請輸入/);
+  await page.locator('#recovery-custom').fill('18'); await page.locator('#recovery-next').click();
+  await page.locator('#recovery-next').click(); assert.match(await page.locator('#status').innerText(),/請填寫/);
+  await page.locator('#recovery-income').fill('10000'); await page.locator('#recovery-savings').fill('60000'); await page.locator('#recovery-protection').fill('120000'); await page.locator('#recovery-next').click();
+  assert.match(await page.locator('main').innerText(),/180,000/); assert.match(await page.locator('main').innerText(),/成功索償/);
+  await page.locator('#recovery-next').click(); assert.equal(await page.locator('.recovery-photo').count(),4); assert.equal(await page.getByRole('button',{name:'直接查看方案'}).count(),1); await page.locator('#recovery-next').click(); await page.getByRole('heading',{name:'危疾保障可以有兩種模式'}).waitFor();
+  await page.reload(); assert.match(await page.locator('main').innerText(),/開始了解/); await page.locator('a[href="#/recovery"]').first().click(); await page.getByRole('heading',{name:/最擔心/}).waitFor();
+  await page.evaluate(()=>navigator.serviceWorker.ready); await page.waitForFunction(()=>!!navigator.serviceWorker.controller); await page.context().setOffline(true); await page.reload(); await page.locator('a[href="#/recovery"]').first().click(); await page.locator('.recovery-photo').first().waitFor(); assert.equal(await page.locator('.recovery-photo').count(),4); assert.equal(await page.evaluate(async()=> (await fetch('./assets/recovery-scenarios.png')).ok),true); await page.context().setOffline(false);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),true); console.log(`PASS ${width}x${height}`); await page.close();
+ }} finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});
