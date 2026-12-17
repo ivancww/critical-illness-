@@ -479,3 +479,11 @@ textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     width:min(100%, max(70px, calc((100dvh - 500px) / 2)));
   }
 }
+
+/* Both ages are entered manually. Keep numeric validation and mobile keyboards. */
+.plan-scenario-inputs #plan-age,
+.plan-scenario-inputs #diagnosis-age { appearance:textfield; -moz-appearance:textfield; }
+.plan-scenario-inputs #plan-age::-webkit-inner-spin-button,
+.plan-scenario-inputs #plan-age::-webkit-outer-spin-button,
+.plan-scenario-inputs #diagnosis-age::-webkit-inner-spin-button,
+.plan-scenario-inputs #diagnosis-age::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
