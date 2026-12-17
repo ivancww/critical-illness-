@@ -71,7 +71,7 @@ export function renderPremiumFigures(quote, mode = 'annual') {
 }
 
 // Schedules use a chosen display horizon; the horizon does not assert coverage termination.
-export function calculatePremiumSchedule({ issueAge, horizon, term, vitality, premium, plans, sums, healthProgram, gender, smoker, lookup, healthEffect, vitalityDurationYears = null, diagnosisAge = null, claimType = 'major', paymentMode = 'annual' }) {
+export function calculatePremiumSchedule({ issueAge, horizon, term, vitality, premium, plans, sums, healthProgram, gender, smoker, lookup, healthEffect, vitalityDurationYears = null, diagnosisAge = null, claimType = 'major', paymentMode = 'annual', visibleIds = ['SCE','OYS2'] }) {
   const age = Number(issueAge), years = Number(horizon), payTerm = Number(term);
   if (issueAge === null || issueAge === undefined || issueAge === '' || !Number.isInteger(age) || age < 0 || !Number.isInteger(years) || years < 1 || years > 101) return { rows: [], reason: '請輸入投保年齡及顯示年數（1至101年）。', totals: {} };
   const rows = [], totals = { SCE: 0, OYS2: 0 }, complete = { SCE: true, OYS2: true };
@@ -115,7 +115,7 @@ export function calculatePremiumSchedule({ issueAge, horizon, term, vitality, pr
     }
     rows.push(item);
   }
-  return { rows, paymentMode, totals: Object.fromEntries(['SCE','OYS2'].map(id => [id, complete[id] ? totals[id] : null])) };
+  return { rows, paymentMode, visibleIds: ['SCE','OYS2'].filter(id => visibleIds.includes(id)), totals: Object.fromEntries(['SCE','OYS2'].map(id => [id, complete[id] ? totals[id] : null])) };
 }
 
 export function renderPremiumSchedule(schedule) {
@@ -128,8 +128,10 @@ export function renderPremiumSchedule(schedule) {
   const display = (v, id) => `<span class="premium-pair">${cell(v)}${id === 'SCE' && v.value !== null && !v.terminated && !v.beyondSceHorizon && v.normalValue != null ? `<span class="premium-normal"> (${money(v.normalValue).replace('HK$', '')})</span>` : ''}</span>`;
   const detail = (g,id) => g.length === 1 ? display(g[0][id], id) : g.map(r => `<div>${r.attainedAge}歲 ${display(r[id], id)}</div>`).join('');
   const row = g => { const first=g[0], last=g.at(-1); return `<tr><td>${first.year === last.year ? first.year : `${first.year}–${last.year}`}</td><td>${first.attainedAge === last.attainedAge ? first.attainedAge : `${first.attainedAge}–${last.attainedAge}`}</td><td>${detail(g,'SCE')}</td><td>${detail(g,'OYS2')}</td></tr>`; };
-  const body = groups.slice(0,20).map(row).join('');
-  const later = groups.slice(20).map(row).join('');
-  const total = schedule.totals.SCE == null || schedule.totals.OYS2 == null ? null : schedule.totals.SCE + schedule.totals.OYS2;
-  return `<h2>每年保費及累積總保費</h2><p class="premium-schedule-note">續年 Vitality 折扣未確認時按正常保費計算；模擬確診年度保費保留，翌年起按合約完結計算。</p><div class="premium-schedule-container"><input class="premium-normal-toggle" type="checkbox" id="premium-normal-toggle"><div class="premium-schedule-scroll"><table class="premium-schedule"><thead><tr><th>保單年度</th><th>當時年齡</th><th>簡護每年保費 <label class="premium-normal-label" for="premium-normal-toggle">正常保費 ▼</label></th><th>愛伴航2每年保費</th></tr></thead><tbody>${body}</tbody></table></div>${later ? `<details class="premium-schedule-later"><summary>查看第21年後保費</summary><div class="premium-schedule-scroll"><table class="premium-schedule"><thead><tr><th>保單年度</th><th>當時年齡</th><th>簡護每年保費 <label class="premium-normal-label" for="premium-normal-toggle">正常保費 ▼</label></th><th>愛伴航2每年保費</th></tr></thead><tbody>${later}</tbody></table></div></details>` : ''}</div><div class="premium-schedule-total"><p>簡護累積總保費：${money(schedule.totals.SCE)}</p><p>愛伴航2累積總保費：${money(schedule.totals.OYS2)}</p><p>兩份方案累積總保費：${money(total)}</p></div>`;
+  const ids = (schedule.visibleIds || ['SCE','OYS2']).filter(id => ['SCE','OYS2'].includes(id));
+  const names = { SCE:'簡護', OYS2:'愛伴航2' };
+  const selectedRow = g => { const first=g[0], last=g.at(-1); return `<tr><td>${first.year === last.year ? first.year : `${first.year}–${last.year}`}</td><td>${first.attainedAge === last.attainedAge ? first.attainedAge : `${first.attainedAge}–${last.attainedAge}`}</td>${ids.map(id => `<td>${detail(g,id)}</td>`).join('')}</tr>`; };
+  const table = list => `<div class="premium-schedule-scroll"><table class="premium-schedule"><thead><tr><th>保單年度</th><th>當時年齡</th>${ids.map(id => `<th>${names[id]}每年保費 ${id === 'SCE' ? '<label class="premium-normal-label" for="premium-normal-toggle">正常保費 ▼</label>' : ''}</th>`).join('')}</tr></thead><tbody>${list.map(selectedRow).join('')}</tbody></table></div>`;
+  const total = ids.every(id => schedule.totals[id] != null) ? ids.reduce((sum,id) => sum + schedule.totals[id],0) : null;
+  return `<h2>每年保費及累積總保費</h2><p class="premium-schedule-note">續年 Vitality 折扣未確認時按正常保費計算；模擬確診年度保費保留，翌年起按合約完結計算。</p><div class="premium-schedule-container"><input class="premium-normal-toggle" type="checkbox" id="premium-normal-toggle">${table(groups.slice(0,20))}${groups.length > 20 ? `<details class="premium-schedule-later"><summary>查看第21年後保費</summary>${table(groups.slice(20))}</details>` : ''}</div><div class="premium-schedule-total">${ids.map(id => `<p>${names[id]}累積總保費：${money(schedule.totals[id])}</p>`).join('')}${ids.length > 1 ? `<p>兩份方案累積總保費：${money(total)}</p>` : ''}</div>`;
 }

@@ -62,7 +62,9 @@ export function recoverySpriteIndex(records, page, index) {
   const row = configuredRow(records, `CI_JOURNEY_${page}_CARD${index + 1}`);
   const match = /^sprite:(\d{1,2})$/.exec(String(row?.resource_ref || ''));
   const fallback = ({P01:0,P02:4,P05:8}[page] || 0) + index;
-  return match && Number(match[1]) <= 11 ? Number(match[1]) : fallback;
+  const sprite = match && Number(match[1]) <= 11 ? Number(match[1]) : fallback;
+  // Preserve existing Sheet IDs while matching the new photographs to their titles.
+  return page === 'P02' ? (({4:4, 5:6, 6:7, 7:5})[sprite] ?? sprite) : sprite;
 }
 export function recoveryPageOrder(records) {
   const defaultOrder = [0,1,2,3,4];
@@ -79,4 +81,22 @@ export function recoveryExitRoute(records) {
   const allowed = new Set(['#/flow', '#/plans', '#/comparison', '#/claims', '#/premiums', '#/presentation', '#/poster']);
   const route = typeof row?.short_text === 'string' ? row.short_text.trim() : '';
   return allowed.has(route) ? route : '#/flow';
+}
+
+// Current journey uses fixed bundled photographs, never a Sheet resource link.
+export function journeyCardId(page, index) { return `CI_JOURNEY_V2_${page}_CARD${index+1}`; }
+export function journeyCardText(records, page, index, fallback) {
+  const oldPage = page === 'P06' ? 'P05' : page;
+  return recoveryConfiguredText(records, journeyCardId(page,index), recoveryConfiguredText(records, `CI_JOURNEY_${oldPage}_CARD${index+1}`, fallback));
+}
+export function journeyCardOrder(records, page) {
+  const oldPage = page === 'P06' ? 'P05' : page;
+  return [0,1,2,3].map(index => {
+    const row = configuredRow(records, journeyCardId(page,index)) || configuredRow(records, `CI_JOURNEY_${oldPage}_CARD${index+1}`);
+    const order = Number(row?.sort_order);
+    return {index, order: Number.isFinite(order) && order > 0 ? order : index+1};
+  }).sort((a,b)=>a.order-b.order || a.index-b.index).map(item=>item.index);
+}
+export function journeyPhotoIndex(page,index) {
+  return ({P01:[0,1,2,3],P02:[4,6,7,5],P06:[8,9,10,11]}[page] || [0,1,2,3])[index];
 }

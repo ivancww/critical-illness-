@@ -221,11 +221,13 @@ test('brochure action keeps a visible safe position for every plan', () => {
   assert.doesNotMatch(comparison, /activePlanId|目前顯示：/);
 });
 
-test('plan cards own diagnosis controls while one shared full-width payout card owns the result', () => {
+test('shared diagnosis controls and one shared payout card', () => {
   const comparison = app.slice(app.indexOf('function planComparisonCard'), app.indexOf('function sharedPayoutEffectCard'));
   const plansPage = app.slice(app.indexOf('function plansPage'), app.indexOf('function planProtection(id)'));
   const shared = app.slice(app.indexOf('function sharedPayoutEffectCard'), app.indexOf('function bindPlanInputs'));
-  assert.match(comparison, /data-diagnosis-age/);
+  assert.doesNotMatch(comparison, /data-diagnosis-age/);
+  assert.match(plansPage, /id="diagnosis-age"/);
+  assert.match(plansPage, /id="plan-age"/);
   assert.match(comparison, /主要危疾/);
   assert.match(comparison, /早期疾病/);
   assert.doesNotMatch(comparison, /selected-claim-card|supportEffectMarkup|postPayoutMarkup/);
@@ -235,7 +237,7 @@ test('plan cards own diagnosis controls while one shared full-width payout card 
   assert.match(plansPage, /sharedPayoutEffectCard\(visiblePlans/);
   assert.match(styles, /shared-payout-effect/);
   assert.match(styles, /payout-effect-bar/);
-  assert.doesNotMatch(plansPage, /id="diagnosis-age"/);
+  assert.equal((plansPage.match(/id="diagnosis-age"/g) || []).length, 1);
   assert.match(app, /frontstage\(\)\.diagnosisAge = value/);
   assert.match(app, /getElementById\(inputId\)/);
   assert.match(app, /nextInput\?\.focus\(\)/);

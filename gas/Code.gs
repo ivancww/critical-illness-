@@ -120,8 +120,25 @@ function book_() {
   return book;
 }
 
+// Keep canonical API dataset keys stable; accept both old and new tab names.
+const CHINESE_SHEET_NAMES = Object.freeze({
+  "Plans": "產品方案",
+  "Benefits": "保障項目",
+  "Claim_Rules": "理賠規則",
+  "Health_Program": "健康計劃",
+  "Product_Content": "產品及旅程呈現",
+  "Settings_Versions": "設定及版本",
+  "OYS2_Sum_Assured_Adjustment": "愛伴航2保額調整"
+});
+function officialSheet_(name) {
+  const book = book_();
+  const translated = CHINESE_SHEET_NAMES[name];
+  const current = translated ? book.getSheetByName(translated) : null;
+  return current || book.getSheetByName(name);
+}
+
 function rawSheet_(name) {
-  const sheet = book_().getSheetByName(name);
+  const sheet = officialSheet_(name);
   if (!sheet) throw new Error('Unknown sheet: ' + name);
 
   const values = sheet.getDataRange().getValues();
@@ -240,14 +257,39 @@ function readStructured_() {
   return data;
 }
 
+// Owner confirmed: explicit 不適用 means normal premium (zero adjustment).
+// Blank or other invalid cells remain unavailable.
+function readOys2Adjustment_() {
+  const sheet = officialSheet_('OYS2_Sum_Assured_Adjustment');
+  if (!sheet) return null;
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 8 || String(values[0][0]).trim() !== '原有保額（US$）' ||
+      String(values[0][4]).trim() !== '調整值幣別' || String(values[0][5]).trim() !== 'USD' ||
+      String(values[1][4]).trim() !== '美元兌港幣匯率' || Number(values[1][5]) !== 7.8 ||
+      String(values[2][5]).trim() !== 'HKD' || Number(values[3][5]) !== 7800 ||
+      ![10,18,25].every(function(n,i) { return String(values[0][i+1]).trim() === n+'年供'; })) return null;
+  const edges = [10000,20000,40000,80000,130000,250000,500000];
+  const rows = edges.map(function(min,i) {
+    const label = String(values[i+1][0]).replace(/,/g,'').trim();
+    const expected = i === 6 ? '500000或以上' : String(min)+'–'+String(edges[i+1]-1);
+    if (label !== expected) throw new Error('Unexpected OYS2 adjustment band');
+    const rate = function(v) {
+      if (typeof v === 'string' && v.trim() === '不適用') return 0;
+      return typeof v === 'number' && Number.isFinite(v) ? v : null;
+    };
+    return {minUsd:min,maxUsd:edges[i+1] || null,pay10:rate(values[i+1][1]),pay18:rate(values[i+1][2]),pay25:rate(values[i+1][3])};
+  });
+  return {status:'AVAILABLE',adjustmentCurrency:'USD',baseRateCurrency:'HKD',hkdPerUsd:7.8,rateBasisHkd:7800,bandMaxExclusive:true,rows:rows};
+}
+
 function readPremium_() {
   const result = {};
-
   Object.keys(CONFIG.PREMIUM_SHEETS).forEach(function (key) {
     const raw = rawSheet_(CONFIG.PREMIUM_SHEETS[key]);
     result[key] = [raw.headers].concat(raw.rows);
   });
-
+  // A missing or malformed adjustment must not block the other premium tables.
+  try { const adjustment = readOys2Adjustment_(); if (adjustment) result.OYS2_ADJUSTMENT = adjustment; } catch (_) {}
   return result;
 }
 
@@ -439,7 +481,9 @@ function validateFields_(dataset, fields, recordId) {
   keys.forEach(function (field) {
     if (
       PROTECTED_FIELDS.has(field) ||
-      config.fields.indexOf(field) === -1
+      config.fields.indexOf(field) === -1 ||
+      (dataset === 'Product_Content' && /^CI_JOURNEY_/.test(recordId) &&
+       !(/^CI_JOURNEY_V2_P0[1-6]_/.test(recordId) && (field === 'title' || (/_CARD[1-4]$/.test(recordId) && field === 'sort_order'))))
     ) {
       throw new Error('Unknown or protected Admin field: ' + field);
     }
@@ -484,7 +528,7 @@ function bumpDatasetSemanticVersion_(dataset) {
   }
 
   const columns = headers_('Settings_Versions');
-  const sheet = book_().getSheetByName('Settings_Versions');
+  const sheet = officialSheet_('Settings_Versions');
   const next = nextSemanticVersion_(record.setting_value);
 
   sheet
@@ -517,7 +561,7 @@ function sameValue_(actual, expected) {
 }
 
 function cellSnapshot_(sheetName, row, column) {
-  const sheet = book_().getSheetByName(sheetName);
+  const sheet = officialSheet_(sheetName);
   const range = sheet.getRange(row, column);
 
   return {
@@ -530,7 +574,7 @@ function cellSnapshot_(sheetName, row, column) {
 }
 
 function restoreCellSnapshot_(snapshot) {
-  const sheet = book_().getSheetByName(snapshot.sheet);
+  const sheet = officialSheet_(snapshot.sheet);
   const range = sheet.getRange(snapshot.row, snapshot.column);
 
   if (snapshot.formula) {
@@ -541,7 +585,7 @@ function restoreCellSnapshot_(snapshot) {
 }
 
 function cellMatchesSnapshot_(snapshot) {
-  const sheet = book_().getSheetByName(snapshot.sheet);
+  const sheet = officialSheet_(snapshot.sheet);
   const range = sheet.getRange(snapshot.row, snapshot.column);
   const formula = String(range.getFormula() || '');
 
@@ -602,7 +646,7 @@ function datasetVersionTarget_(dataset) {
     key: key,
     record: record,
     columns: columns,
-    sheet: book_().getSheetByName('Settings_Versions')
+    sheet: officialSheet_('Settings_Versions')
   };
 }
 
@@ -711,7 +755,7 @@ function adminUpdate_(request) {
       throw new Error('Stale record version');
     }
 
-    const sheet = book_().getSheetByName(dataset);
+    const sheet = officialSheet_(dataset);
     const columns = headers_(dataset);
     const versionTarget = datasetVersionTarget_(dataset);
 

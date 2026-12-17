@@ -188,7 +188,7 @@ export function premiumEvidence(premium, plan, gender, age, smokerStatus, paymen
     const a = premium.OYS2_ADJUSTMENT, usd = Number(sumAssured) / a.hkdPerUsd;
     const band = a.rows.find(r => usd >= r.minUsd && (r.maxUsd === null || usd < r.maxUsd));
     const adjustment = band?.[`pay${Number(paymentTerm)}`];
-    if (typeof adjustment !== 'number' || !Number.isFinite(adjustment)) return {status:'VERIFY_REQUIRED', reason:'此保額及供款期調整未確認或不適用'};
+    if (typeof adjustment !== 'number' || !Number.isFinite(adjustment)) return {status:'VERIFY_REQUIRED', reason:'官方調整表此保額級別及供款期未提供有效調整值，需確認適用費率'};
     adjustedRate = rate + adjustment * a.hkdPerUsd;
     if (!(adjustedRate > 0)) return {status:'VERIFY_REQUIRED', reason:'調整後費率無效'};
   }
