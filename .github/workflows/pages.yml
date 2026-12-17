@@ -89,6 +89,10 @@ jobs:
         with:
           path: _site
 
+      # Allow the uploaded Pages artifact to become visible to deploy-pages.
+      - name: Wait for Pages artifact availability
+        run: sleep 30
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
