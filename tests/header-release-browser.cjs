@@ -28,7 +28,7 @@ const fs = require('node:fs');
   }
   const page=await browser.newPage({serviceWorkers:'block'});
   await page.route('https://script.google.com/**',r=>r.abort());
-  let publishedVersion = '0.6.24';
+  let publishedVersion = '0.6.25';
   await page.route('**/release.json',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:publishedVersion,notes:'test'})}));
   await page.goto('http://127.0.0.1:8765/#/');
   await page.getByRole('button',{name:'更新並重新載入'}).waitFor();
