@@ -1076,3 +1076,25 @@ function doPost(e) {
     return failure_('REQUEST_FAILED', message);
   }
 }
+
+// Owner-run, idempotent migration for the P04 default title. Existing customized
+// titles are preserved. Deploy the updated code to the existing deployment.
+function updateCriticalJourneyP04Title() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const record = findRecord_('Product_Content', 'CI_JOURNEY_V2_P04_TITLE');
+    const oldTitle = '現有財務資料';
+    const newTitle = '如果暫時未能工作，現有安排可以讓你安心休養嗎？';
+    if (record.title === newTitle) return 'Already current';
+    if (record.title !== oldTitle) return 'Custom title preserved';
+    const sheet = officialSheet_('Product_Content');
+    const columns = headers_('Product_Content');
+    sheet.getRange(record.__rowNumber, columns.title).setValue(newTitle);
+    bumpDatasetSemanticVersion_('Product_Content');
+    SpreadsheetApp.flush();
+    return 'P04 title updated';
+  } finally {
+    lock.releaseLock();
+  }
+}

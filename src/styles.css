@@ -363,3 +363,52 @@ textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 .journey-thumb > span:last-child { font-size:clamp(12px,1.6vw,16px); line-height:1.25; }
 @media (max-width:650px) { .journey-thumb { flex-basis:23%; } }
 #app:has(.journey-screen) > section[role="status"] { position:fixed; top:32px; right:12px; z-index:5; max-width:min(90vw,340px) !important; box-shadow:var(--ava-shadow-card); }
+
+/* Journey photographs and financial comparison */
+.journey-screen .recovery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); width:min(100%,850px); margin-inline:auto; }
+.journey-screen .recovery-card { padding:clamp(6px,1dvh,12px); gap:6px; background:#fff; border:2px solid #d5deee; }
+.journey-screen .recovery-card[aria-pressed="true"] { background:#e8edff; border-color:#4356ad; box-shadow:0 0 0 2px #4356ad33; }
+.journey-screen .recovery-card .recovery-photo { width:100%; max-width:none; aspect-ratio: 2.7 / 1; }
+.journey-screen .recovery-card > span:last-child { font-weight:650; }
+.journey-screen .recovery-card[aria-pressed="true"] > span:last-child::after { content:' ✓'; color:#4356ad; }
+.journey-recap { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(5px,1vw,12px); }
+.journey-thumb { width:100%; }
+.journey-recap .recovery-photo { width:100%; aspect-ratio:1.8; }
+.journey-step-3 .journey-recap { max-width:850px; margin-inline:auto; width:100%; }
+.journey-theme { padding:clamp(14px,2.5dvh,28px); border-radius:18px; background:linear-gradient(120deg,#e4eaff,#e4f2ed); color:#304779; display:grid; gap:5px; }
+.journey-theme span { font-size:1rem; font-weight:650; }
+.journey-theme strong { font-size:clamp(21px,3vw,34px); }
+.journey-theme small { color:#516583; font-size:clamp(13px,1.6vw,17px); }
+.finance-income, .finance-savings { background:#e9edff !important; color:#394c9a; }
+.finance-protection { background:#e3f2eb !important; color:#216c53; }
+.finance-gap { background:#fbe8e7 !important; color:#a34848; }
+.journey-finances .field { border-radius:14px; padding:clamp(10px,1.5dvh,18px); }
+.journey-target { font-size:clamp(16px,2vw,23px); }
+.journey-three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.journey-bar { display:flex; background:#e6ebf3; }
+.journey-bar span { flex:none; }
+.journey-bar .finance-savings { background:#586bc0 !important; }
+.journey-bar .finance-protection { background:#4d9b7e !important; }
+.journey-bar .finance-gap { background:#d48282 !important; }
+.presentation-images { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.presentation-images .recovery-photo { aspect-ratio:1.8; border-radius:12px; }
+.presentation-images p { margin:5px 0; }
+.presentation-plan h3 { color:#394c9a; }
+.poster-preview-image { display:block; width:min(100%,720px); height:auto; margin:12px auto; border-radius:16px; }
+.premium-schedule tbody tr[data-band="0"] { background:#f1f4fc; }
+.premium-schedule tbody tr[data-band="1"] { background:#f0f7f3; }
+.premium-schedule tbody tr[data-band="2"] { background:#fbf6ee; }
+.premium-schedule tbody tr[data-band-start="true"] td { font-weight:650; }
+.premium-schedule-total { background:#e5eafa; color:#30458c; padding:16px; border-radius:14px; font-weight:700; font-size:1.2rem; }
+@media (max-height:850px) and (min-width:651px) {
+  .journey-screen .recovery-card .recovery-photo { aspect-ratio:3.3 / 1; }
+}
+@media (max-width:650px) {
+  .journey-screen .recovery-card .recovery-photo { aspect-ratio:1.6; }
+  .journey-three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .journey-three > div { padding:6px; font-size:13px; }
+  .journey-three strong { font-size:15px; }
+}
+
+/* Preserve the proportions of each square source photograph while cropping. */
+.recovery-photo { background-size:400% auto; }

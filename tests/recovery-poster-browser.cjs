@@ -6,7 +6,7 @@ const fs = require('node:fs');
   const browser = await chromium.launch({headless:true, executablePath:process.env.CHROMIUM_PATH || undefined});
   try {
     const cache = {structured:{Plans:[{plan_id:'SCE',plan_name:'測試方案',protection_style:'single',rate_basis:7800,active:true}],Benefits:[{plan_id:'SCE',benefit_type:'major_ci',payout_percent:100}],Claim_Rules:[],Health_Program:[],Product_Content:[{content_id:'CI_JOURNEY_P01_CARD1',title:'每月收入中斷及家庭生活開支的長期安排'.repeat(12),enabled:true}],Settings_Versions:[]},premium:{SCE_MALE:{sheetName:'test',values:[['Simple Care Essence - Male (per hk$7800)'],['Age','Non-Smoker','Smoker'],[40,100,200]]}}};
-    const user = {flow:{monthlyNeed:30000,existingProtection:120000,desiredMonths:24},frontstage:{age:40,gender:'M',smoker:'non-smoker',sums:{SCE:7800},posterPlanId:'SCE',recoveryJourney:{step:4,concerns:['每月收入中斷','影響家人的生活質素','多年累積的儲蓄被消耗','未完全康復便需要復工'],expectations:['安心休養，不急於復工','維持家人原有生活質素','保留原有儲蓄及人生計劃','自主安排康復及休養時間'],monthlyIncome:10000,availableSavings:60000,recoveryYears:2,targetMonths:24,confirmedInputs:{income:true,expense:true,savings:true,protection:true}}}};
+    const user = {flow:{monthlyNeed:30000,existingProtection:120000,desiredMonths:24},frontstage:{age:40,gender:'M',smoker:'non-smoker',sums:{SCE:7800},posterPlanId:'SCE',recoveryJourney:{step:4,concerns:['每月收入中斷','影響家人的生活質素','多年累積的儲蓄被消耗','未完全康復便需要復工'],expectations:['安心休養，不急於復工','維持家人原有生活質素','保留原有儲蓄及人生計劃','自主安排康復及休養時間'],monthlyIncome:10000,availableSavings:60000,recoveryYears:2,targetMonths:24,outcomes:['有足夠時間康復'],confirmedInputs:{income:true,savings:true,protection:true}}}};
     for (const [name,width,height] of [['mobile',390,844],['ipad',820,1180],['honor-unfolded',790,720]]) {
       const page = await browser.newPage({viewport:{width,height},serviceWorkers:'block',acceptDownloads:true});
       await page.addInitScript(({cache,user}) => {
@@ -23,8 +23,9 @@ const fs = require('node:fs');
       const bytes = fs.readFileSync(await download.path());
       assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
       assert.ok(bytes.length>10000);
-      assert.equal(bytes.readUInt32BE(16),1200);
-      assert.ok(bytes.readUInt32BE(20)>1600,'long configured text expands poster height');
+      assert.equal(bytes.readUInt32BE(16),1440);
+      assert.ok(bytes.readUInt32BE(20)>1600,'poster grows to fit selected scenarios');
+      assert.equal(await page.locator('.poster-preview-image').count(),1);
       fs.mkdirSync('test-screenshots',{recursive:true});
       fs.writeFileSync(`test-screenshots/recovery-poster-generated-${name}.png`,bytes);
       await page.locator('#poster-share').click();
