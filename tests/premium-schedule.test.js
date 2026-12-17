@@ -93,9 +93,11 @@ test('rendered schedule has four columns and bottom totals include hidden years'
   assert.match(html, /<details class="premium-schedule-later">/);
   assert.doesNotMatch(html,/簡護累積<\/th>|愛伴航2累積<\/th>|區間小計/);
   assert.match(html,new RegExp(`簡護累積總保費：HK\\$${s.totals.SCE.toLocaleString('en-HK')}`));
-  assert.match(html,/兩份方案累積總保費：HK\$/);
+  assert.doesNotMatch(html,/兩份方案累積總保費/);
+  assert.match(html,/data-band="1" data-band-start="true"/);
+  assert.match(html,/data-band="2" data-band-start="true"/);
   const missing=calculatePremiumSchedule({...params,horizon:25});
-  assert.match(renderPremiumSchedule(missing),/兩份方案累積總保費：未能確認/);
+  assert.match(renderPremiumSchedule(missing),/累積總保費：未能確認/);
 });
 
 test('through-age-100 schedule preserves missing rates and final partial group', () => {
@@ -106,7 +108,7 @@ test('through-age-100 schedule preserves missing rates and final partial group',
   assert.equal(s.rows[41].SCE.beyondSceHorizon,true);
   assert.equal(s.totals.SCE,null);
   assert.match(renderPremiumSchedule(s),/<td>61<\/td><td>100<\/td>/);
-  assert.match(renderPremiumSchedule(s),/兩份方案累積總保費：未能確認/);
+  assert.match(renderPremiumSchedule(s),/累積總保費：未能確認/);
   const a=calculatePremiumSchedule({...params,issueAge:42,horizon:11});
   assert.equal(a.rows[10].SCE.value,220);
 });

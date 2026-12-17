@@ -65,7 +65,7 @@ const fs = require('node:fs');
  await p.locator('[data-page-action="delete"]').click({trial:true}); p.once('dialog',dialog=>dialog.accept()); await p.locator('[data-page-action="delete"]').click();
  assert.match(await p.locator('#mode-heading').innerText(),/2 \/ 2/);
  await p.locator('#edit-prev').click(); assert.equal(await p.locator('[data-inline-field="introTitle"]').innerText(),'跨頁草稿');
- await p.locator('#save-edit').click(); await p.waitForSelector('#claim-age');
+ await p.locator('#save-edit').click(); await p.waitForSelector('#claim-sum');
  const result=await p.evaluate(()=>JSON.parse(localStorage.getItem('AVA_CI_USER_STATE_V1'))); assert.equal(result.pagePreferences.introTitle,'跨頁草稿'); assert.equal(result.pages.length,1); assert.equal(result.pages[0].title,'A');
  await ctx.close();
  const multi=await browser.newContext({serviceWorkers:'block'}); const a=await multi.newPage(); const b=await multi.newPage();

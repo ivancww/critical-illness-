@@ -1,7 +1,8 @@
-import { journeyComparison } from './domain/journey-comparison.js?v=0.6.22';
-import { installReleaseNotice } from './release-notice.js?v=0.6.22';
+import { createCriticalPoster } from './domain/critical-poster.js?v=0.6.23';
+import { journeyComparison } from './domain/journey-comparison.js?v=0.6.23';
+import { installReleaseNotice } from './release-notice.js?v=0.6.23';
 import { calculateRecoverySupport } from './domain/recovery-support.js?v=0.6.19';
-import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles, recoveryConfiguredText, recoveryCardOrder, recoverySpriteIndex, recoveryPageOrder, recoveryExitRoute, journeyCardText, journeyCardOrder, journeyPhotoIndex } from './domain/recovery-journey.js?v=0.6.22';
+import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles, recoveryConfiguredText, recoveryCardOrder, recoverySpriteIndex, recoveryPageOrder, recoveryExitRoute, journeyCardText, journeyCardOrder, journeyPhotoIndex } from './domain/recovery-journey.js?v=0.6.23';
 import { createDraft, createIntro, draftChanged, savePagesVerified, saveScenario } from './user-edit.js?v=0.6.19';
 import { CI_APP_ID, GAS_DATA_API_URL, exchangeAdminLaunch, loadOfficialData, refreshOfficialData, premiumMatrixHasExpectedHeaders, normalizeStructuredData, validateOfficialData, writeOfficialData } from './data/data-api.js?v=0.6.19';
 import { createUserBackup, loadOfficialCache, loadUserState, normalizeUserState, restoreUserBackup, saveOfficialCache, saveUserMediaReference, saveUserState } from './data/storage.js?v=0.6.19';
@@ -9,15 +10,15 @@ import { diseaseResourcesForProduct, firebaseResourceUrl, productBrochureForProd
 import { calculateSupportReserve, createFlowState, nextFlowStep, previousFlowStep, translateProtectionToMonths } from './domain/flow-state.js?v=0.6.19';
 import { getActivePlans, resolveClaimRules } from './domain/product-engine.js?v=0.6.19';
 import { verificationState } from './domain/verification.js?v=0.6.19';
-import { cancerTimeline, dementiaTimeline, heartStrokeTimeline, multiClaimGrandTotalFromSimulation, combinedPlanPayout, emptyMultiClaimSimulation, isNewMultiClaimEntry, paymentEndAge, premiumEvidence, selectedProtection } from './domain/frontstage-experience.js?v=0.6.22';
+import { cancerTimeline, dementiaTimeline, heartStrokeTimeline, multiClaimGrandTotalFromSimulation, combinedPlanPayout, emptyMultiClaimSimulation, isNewMultiClaimEntry, paymentEndAge, premiumEvidence, selectedProtection } from './domain/frontstage-experience.js?v=0.6.23';
 import { claimOutcome, healthProgramEffect, planProtectionSummary as basePlanProtectionSummary, remainingMajorProtectionAfterEarlyClaim, supportMonthsForPayout, verifiedPlanBenefits } from './domain/plan-experience.js?v=0.6.19';
 import { formatMoneyText, parseMoneyText } from './domain/input-format.js?v=0.6.19';
-import { premiumQuote, renderPremiumFigures, calculatePremiumSchedule, renderPremiumSchedule } from './domain/premium-engine.js?v=0.6.22';
+import { premiumQuote, renderPremiumFigures, calculatePremiumSchedule, renderPremiumSchedule } from './domain/premium-engine.js?v=0.6.23';
 import { renderBrochureAction, renderPlanComparisonLayout } from './domain/frontstage-render.js?v=0.6.19';
 import { resolveAvaReturnContext } from './integration/return-context.js?v=0.6.19';
 import { uploadOfficialMedia, validateMediaFile } from './integration/firebase-media.js?v=0.6.19';
-import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.22';
-import { APP_VERSION } from './version.js?v=0.6.22';
+import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.23';
+import { APP_VERSION } from './version.js?v=0.6.23';
 
 const main = document.querySelector('#main-content');
 const status = document.querySelector('#status');
@@ -126,6 +127,7 @@ function recoveryState() {
   const j = f.recoveryJourney;
   if (!Array.isArray(j.concerns)) j.concerns = [];
   if (!Array.isArray(j.expectations)) j.expectations = [];
+  if (!Array.isArray(j.outcomes)) j.outcomes = [];
   j.confirmedInputs ||= {};
   return j;
 }
@@ -138,8 +140,8 @@ function recoveryPage() {
   let step = Number.isInteger(j.v2Step) && j.v2Step >= 0 && j.v2Step < 6 ? j.v2Step : 0;
   if (step > 2 && !(Number.isInteger(j.targetMonths) && j.targetMonths > 0 && j.targetMonths <= 1200)) step = j.v2Step = 2;
   if (step > 3 && !['income','savings','protection'].every(k => j.confirmedInputs[k])) step = j.v2Step = 3;
-  const defaultTitles = ['假如需要停低工作休養，你最擔心甚麼？','如果需要休養，你希望自己可以怎樣生活？','為了維持期望的生活和休養安排，希望儲備或保障支持多久？','現有財務資料','現有的儲備和保障，可以支持你走多遠？','如果可以為自己建立一份保障，對你會帶來哪些意義？'];
-  const titles = defaultTitles.map((fallback, index) => recoveryConfiguredText(records, `CI_JOURNEY_V2_P0${index + 1}_TITLE`, fallback));
+  const defaultTitles = ['假如需要停低工作休養，你最擔心甚麼？','如果需要休養，你希望自己可以怎樣生活？','為了維持期望的生活和休養安排，希望儲備或保障支持多久？','如果暫時未能工作，現有安排可以讓你安心休養嗎？','現有的儲備和保障，可以支持你走多遠？','如果可以為自己建立一份保障，對你會帶來哪些意義？'];
+  const titles = defaultTitles.map((fallback, index) => { const title = recoveryConfiguredText(records, `CI_JOURNEY_V2_P0${index + 1}_TITLE`, fallback); return index === 3 && title === '現有財務資料' ? fallback : title; });
   const copy = (page, key, fallback) => escapeHtml(recoveryConfiguredText(records, `CI_JOURNEY_V2_${page}_${key}`, fallback));
   const photo = index => `<span class="recovery-photo" style="background-position:${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 50}%" aria-hidden="true"></span>`;
   const cards = (items, kind, page) => `<div class="recovery-grid">${journeyCardOrder(records,page).map(i => `<button type="button" class="choice recovery-card" data-recovery-choice="${kind}" data-value="${escapeHtml(items[i])}" aria-pressed="${j[kind].includes(items[i])}">${photo(journeyPhotoIndex(page,i))}<span>${escapeHtml(journeyCardText(records,page,i,items[i]))}</span></button>`).join('')}</div>`;
@@ -153,16 +155,17 @@ function recoveryPage() {
   }
   if (step === 3) {
     const fields = [['income','每月收入',j.monthlyIncome],['savings','現有儲備',j.availableSavings],['protection','現有危疾保額',flow().existingProtection]];
-    body = `<div class="grid journey-finances">${fields.map(([id,label,value]) => `<div class="field"><label for="recovery-${id}">${copy('P04',id.toUpperCase(),label)}（HK$）</label><input id="recovery-${id}" data-recovery-money="${id}" type="text" inputmode="numeric" value="${j.confirmedInputs[id] ? money(value) : ''}" placeholder="沒有請填 0"></div>`).join('')}</div>`;
+    body = `<div class="journey-theme"><span>安心休養</span><strong>用現有安排，支持你希望保留的生活</strong><small>以每月收入作生活需要的估算</small></div><div class="grid journey-finances">${fields.map(([id,label,value]) => `<div class="field finance-${id}"><label for="recovery-${id}">${copy('P04',id.toUpperCase(),label)}（HK$）</label><input id="recovery-${id}" data-recovery-money="${id}" type="text" inputmode="numeric" value="${j.confirmedInputs[id] ? money(value) : ''}" placeholder="沒有請填 0"></div>`).join('')}</div>`;
   }
   if (step === 4) {
     const result = journeyComparison({income:j.monthlyIncome,savings:j.availableSavings,protection:flow().existingProtection,months:j.targetMonths});
-    const pct = result.required ? Math.min(100, result.conditionalTotal / result.required * 100) : 100;
     const monthsText = n => n === null ? '未能估算' : `${n.toFixed(1)} 個月`;
     const gapMonths = result.conditionalMonths === null ? null : Math.max(0,j.targetMonths-result.conditionalMonths);
-    body = `<div class="journey-result"><div class="journey-metrics"><div>${copy('P05','TARGET','期望維持')}<strong>${j.targetMonths} 個月</strong></div><div>${copy('P05','REQUIRED','所需總金額')}<strong>HK$${money(result.required)}</strong></div><div>${copy('P05','COMBINED','現有儲備及危疾保障合計')}<strong>HK$${money(result.conditionalTotal)}</strong></div><div>${copy('P05','GAP','不足金額')}<strong>HK$${money(result.gap)}</strong></div></div><div class="journey-bar" role="img" aria-label="現有安排佔所需金額 ${pct.toFixed(1)}%"><span style="width:${pct}%"></span></div><div class="journey-metrics"><div>${copy('P05','SUPPORT_MONTHS','現有安排可支持')}<strong>${monthsText(result.conditionalMonths)}</strong></div><div>${copy('P05','GAP_MONTHS','距離期望尚欠')}<strong>${monthsText(gapMonths)}</strong></div></div><details><summary>計算條件</summary><p>以每月收入估算生活需要。危疾保障須符合條款並成功索償。</p></details></div><p class="journey-highlight">${copy('P05','QUESTION','你願意用辛苦累積的儲備，應付患病期間的生活開支嗎？')}</p>`;
+    const parts = [['savings','現有儲備',Number(j.availableSavings)||0],['protection','現有危疾保額',Number(flow().existingProtection)||0],['gap','不足金額',result.gap]];
+    const scale = Math.max(result.required,result.conditionalTotal,1);
+    body = `<div class="journey-result"><div class="journey-target">${copy('P05','TARGET','期望維持')} <strong>${j.targetMonths} 個月</strong> · ${copy('P05','REQUIRED','所需總金額')} HK$ ${money(result.required)}</div><div class="journey-metrics journey-three">${parts.map(([key,label,value]) => `<div class="finance-${key}">${key === 'gap' ? copy('P05','GAP',label) : copy('P04',key.toUpperCase(),label)}<strong>HK$${money(value)}</strong></div>`).join('')}</div><div class="journey-bar" role="img" aria-label="儲備、危疾保額及不足金額">${parts.map(([key,label,value]) => `<span class="finance-${key}" style="width:${value/scale*100}%"></span>`).join('')}</div><div class="journey-metrics"><div>${copy('P05','SUPPORT_MONTHS','現有安排可支持')}<strong>${monthsText(result.conditionalMonths)}</strong></div><div>${copy('P05','GAP_MONTHS','距離期望尚欠')}<strong>${monthsText(gapMonths)}</strong></div></div><details><summary>計算條件</summary><p>以每月收入估算生活需要。危疾保障須符合條款並成功索償。</p></details></div><p class="journey-highlight">${copy('P05','QUESTION','你願意用辛苦累積的儲備，應付患病期間的生活開支嗎？')}</p>`;
   }
-  if (step === 5) body = `<div class="recovery-grid">${prioritizedOutcomes(j.concerns,j.expectations,journeyCardOrder(records,'P06')).map(label => `<article class="card recovery-outcome">${photo(journeyPhotoIndex('P06',outcomes.indexOf(label)))}<h2>${escapeHtml(journeyCardText(records,'P06',outcomes.indexOf(label),label))}</h2></article>`).join('')}</div>`;
+  if (step === 5) body = `<div class="recovery-grid">${prioritizedOutcomes(j.concerns,j.expectations,journeyCardOrder(records,'P06')).map(label => `<button type="button" class="choice recovery-card" data-recovery-choice="outcomes" data-value="${escapeHtml(label)}" aria-pressed="${(j.outcomes || []).includes(label)}">${photo(journeyPhotoIndex('P06',outcomes.indexOf(label)))}<span>${escapeHtml(journeyCardText(records,'P06',outcomes.indexOf(label),label))}</span></button>`).join('')}</div>`;
   render(`<section class="journey-screen journey-step-${step+1}"><div class="page-control"><button class="secondary" id="recovery-back">← 返回</button><span class="eyebrow">${String(step+1).padStart(2,'0')} / 06</span></div><div class="journey-content"><h1>${escapeHtml(titles[step])}</h1>${body}</div><div class="actions actions--end"><button class="primary" id="recovery-next">${step === 5 ? '直接查看方案' : '繼續'}</button></div></section>`);
   document.querySelector('#recovery-back').addEventListener('click', () => { if (!step) { location.hash = '#/'; return; } j.v2Step = step - 1; persistUser(); recoveryPage(); });
   document.querySelector('#recovery-next').addEventListener('click', () => { if (step === 2 && !(Number.isInteger(j.targetMonths) && j.targetMonths > 0 && j.targetMonths <= 1200)) return setStatus('請輸入 1 至 1200 個月的整數。',true); if (step === 3 && !['income','savings','protection'].every(k => j.confirmedInputs[k])) return setStatus('請填寫有效金額（每項最多 1,000,000,000,000）；沒有請填 0。',true); if (step === 5) { location.hash = '#/plans'; return; } j.v2Step = step + 1; persistUser(); recoveryPage(); });
@@ -321,6 +324,8 @@ function combinedPostPayoutMarkup(visiblePlans, type, entries) {
   return `<div class="plan-outcome"><strong>賠償後</strong>${rows}</div>`;
 }
 function bindPlanInputs() {
+  document.querySelectorAll('[data-quote-key]').forEach(input => input.addEventListener('change', () => { const key = input.dataset.quoteKey; frontstage()[key] = key === 'payTerm' ? Number(input.value) || null : input.value; persistUser(); actualPlansPage(); }));
+  document.querySelector('#quote-vitality')?.addEventListener('change', e => { frontstage().vitality = e.target.value === 'yes'; persistUser(); actualPlansPage(); });
   document.querySelector('#plan-age')?.addEventListener('change', event => { const value = parseIssueAge(event.target.value); frontstage().age = value; frontstage().claimDemo = {}; persistUser(); actualPlansPage(); });
   document.querySelectorAll('[data-diagnosis-age]').forEach(input => input.addEventListener('input', event => {
     const value = Math.max(0, Math.trunc(Number(event.target.value) || 0));
@@ -362,10 +367,21 @@ function planNavigation() {
   return `<nav class="actions experience-nav" aria-label="方案導航"><a class="button subtle" href="#/recovery">返回 Guided Flow</a><a class="button secondary" href="#/plans">兩種模式</a><a class="button secondary" href="#/plan-comparison" data-compare-mode>直接比較兩種危疾保障</a><a class="button secondary" href="#/claims">多重賠償情境</a><a class="button secondary" href="#/premiums">方案保費</a><a class="button secondary" href="#/presentation">一鍵客戶展示</a></nav>`;
 }
 function plansPage() {
-  render(`<section class="hero"><h1>危疾保障可以有兩種模式</h1>${planNavigation()}${flowBody(8)}</section>`);
+  const modes = [
+    ['single','一次性賠償','簡護危疾保',['包含人壽及危疾保障（二選一賠償）','包含58種危疾、44種早期疾病','確診危疾賠償100%','賠償後合約完結']],
+    ['continuing','多次賠償','愛伴航2',['包含人壽、危疾及儲蓄三合一（三選一）','包含58種危疾、44種早期疾病','確診危疾賠償100%（首10年額外附送保額，須符合條款）','首次賠償後，保費免繳及延續賠償啟動','癌症最高600%賠償','心臟病／中風合共300%賠償','腦退化首次100%＋每年保額6%']]
+  ];
+  render(`<section class="hero"><h1>危疾保障可以有兩種模式</h1>${planNavigation()}<div class="mode-grid">${modes.map(([mode,title,name,items]) => `<article class="mode-card"><h2>${title}</h2><h3>${name}</h3><ol>${items.map(t => `<li>${t}</li>`).join('')}</ol><button class="primary" data-style="${mode}">查看此方案</button></article>`).join('')}</div><button class="secondary" data-style="compare">比較兩者</button></section>`);
   document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => { flow().protectionStyle = b.dataset.style; persistUser(); location.hash = '#/plan-comparison'; }));
 }
-function actualPlansPage() { const s = supportSummary(); const age = savedAge(); const diagnosisAge = savedDiagnosisAge(); const visiblePlans = routedPlans(); const routeMode = flow().protectionStyle; const heading = routeMode === 'single' ? '一次性保障方案' : routeMode === 'continuing' ? '持續／多次保障方案' : '直接比較兩種危疾保障'; const planCards = visiblePlans.map(plan => `<div class="plan-input-wrap"><div class="field card-field"><label for="sum-${escapeHtml(planKey(plan))}">${escapeHtml(planName(plan))}基本保額（HK$）</label><input id="sum-${escapeHtml(planKey(plan))}" data-plan-sum="${escapeHtml(planKey(plan))}" data-money-input="${escapeHtml(planKey(plan))}" type="text" min="1" inputmode="numeric" value="${moneyInputValue(frontstage().sums?.[planKey(plan)])}"></div>${planComparisonCard(plan, age, diagnosisAge, visiblePlans.length > 1)}</div>`); const comparison = renderPlanComparisonLayout({ planCards: planCards.length ? planCards : ['<p class="empty">官方方案資料尚未提供。</p>'], sharedPayoutCard: sharedPayoutEffectCard(visiblePlans, age, diagnosisAge) }); render(`<section class="hero"><h1>${heading}</h1>${planNavigation()}<div class="plan-scenario-inputs"><div class="field"><label for="plan-age">投保年齡</label><input id="plan-age" type="number" min="0" max="100" step="1" inputmode="numeric" value="${age ?? ''}"></div><div class="field"><label for="diagnosis-age">確診歲數</label><input id="diagnosis-age" data-diagnosis-age type="number" min="1" max="120" step="1" inputmode="numeric" value="${diagnosisAge ?? ''}"></div></div></section>${comparison}`); bindPlanInputs(); }
+function quoteSettings() {
+  const f = frontstage();
+  const select = (key,label,options) => `<div class="field"><label for="quote-${key}">${label}</label><select id="quote-${key}" data-quote-key="${key}"><option value="">請選擇</option>${options.map(([v,t]) => `<option value="${v}" ${String(f[key]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
+  return select('gender','性別',[['M','男'],['F','女']]) + select('smoker','吸煙狀態',[['non-smoker','非吸煙'],['smoker','吸煙']]) +
+    (routedPlans().some(p => planKey(p) === 'OYS2') ? select('payTerm','愛伴航2供款期',[[10,'10年'],[18,'18年'],[25,'25年']]) : '') +
+    `<div class="field"><label for="quote-vitality">AIA Vitality</label><select id="quote-vitality"><option value="no" ${!f.vitality ? 'selected' : ''}>未參加</option><option value="yes" ${f.vitality ? 'selected' : ''}>參加</option></select></div>`;
+}
+function actualPlansPage() { const s = supportSummary(); const age = savedAge(); const diagnosisAge = savedDiagnosisAge(); const visiblePlans = routedPlans(); const routeMode = flow().protectionStyle; const heading = routeMode === 'single' ? '一次性保障方案' : routeMode === 'continuing' ? '持續／多次保障方案' : '直接比較兩種危疾保障'; const planCards = visiblePlans.map(plan => `<div class="plan-input-wrap"><div class="field card-field"><label for="sum-${escapeHtml(planKey(plan))}">${escapeHtml(planName(plan))}基本保額（HK$）</label><input id="sum-${escapeHtml(planKey(plan))}" data-plan-sum="${escapeHtml(planKey(plan))}" data-money-input="${escapeHtml(planKey(plan))}" type="text" min="1" inputmode="numeric" value="${moneyInputValue(frontstage().sums?.[planKey(plan)])}"></div>${planComparisonCard(plan, age, diagnosisAge, visiblePlans.length > 1)}</div>`); const comparison = renderPlanComparisonLayout({ planCards: planCards.length ? planCards : ['<p class="empty">官方方案資料尚未提供。</p>'], sharedPayoutCard: sharedPayoutEffectCard(visiblePlans, age, diagnosisAge) }); render(`<section class="hero"><h1>${heading}</h1>${planNavigation()}<div class="plan-scenario-inputs"><div class="field"><label for="plan-age">投保年齡</label><input id="plan-age" type="number" min="0" max="100" step="1" inputmode="numeric" value="${age ?? ''}"></div>${quoteSettings()}<div class="field"><label for="diagnosis-age">確診歲數</label><input id="diagnosis-age" data-diagnosis-age type="number" min="1" max="120" step="1" inputmode="numeric" value="${diagnosisAge ?? ''}"></div></div></section>${comparison}`); bindPlanInputs(); }
 
 function planProtection(id) { const planId = decodeURIComponent(id); const plan = plans().find(item => planKey(item) === planId); if (!plan) return plansPage(); const summary = planProtectionSummary({ plan, benefits: datasets().Benefits, sumAssured: Number(frontstage().sums?.[planId]) || 0, age: savedAge(), diagnosisAge: savedDiagnosisAge() }); const continuing = planKind(plan) !== '一次性保障'; render(`<section class="hero"><span class="eyebrow">Protection</span><h1>${escapeHtml(planName(plan))}</h1><p class="support">${escapeHtml(planKind(plan))} · 先看賠償後的保障狀態，再查看詳細內容。</p>${protectionRows(summary)}<div class="actions"><a class="button secondary" href="#/plans">返回方案</a><a class="button subtle" href="#/plans/${encodeURIComponent(planId)}/diseases">查看保障疾病種類</a>${brochureActionMarkup(planId)}<a class="button primary" href="#/plans/${encodeURIComponent(planId)}/claim">查看保障效果</a></div></section><section class="grid"><article class="card"><h2>${continuing ? '多次保障' : '一次性保障'}</h2><p>${continuing ? '首次合資格嚴重疾病獲得賠償後，可按產品條款繼續享有保障。' : '發生合資格嚴重疾病後賠償基本保障額；完成100%賠償後合約完結。'}</p>${continuing ? premiumWaiverCopy(summary) : ''}</article><article class="card"><h2>保費</h2><p class="verify">保費金額需以官方費率及已核實計算次序為準。</p><a class="button secondary" href="#/premiums">查看方案保費</a></article></section>`); }
 function resourceMarkup(resource) { const ref = resource.resourceReference || firebaseResourceUrl(resource); const title = resource.title || resource.content_type || '疾病保障資源'; const type = resourceKind(resource); const image = /^image\//i.test(type) ? `<img class="resource-preview" loading="lazy" src="${escapeHtml(ref)}" alt="${escapeHtml(title)}">` : ''; const contentType = String(resource.content_type || '').toLowerCase(); const action = contentType === 'brochure' ? '查看產品小冊子' : contentType === 'claim_example' || contentType === 'claim_case' ? '查看案例' : type === 'pdf' ? '開啟 PDF' : /^image\//i.test(type) ? '查看圖片' : '開啟資源'; return `<article class="card resource-card"><h3>${escapeHtml(title)}</h3><p class="muted">${escapeHtml(resource.short_text || '')}</p>${image}<a class="button secondary" href="${escapeHtml(ref)}" target="_blank" rel="noopener">${action}</a></article>`; }
@@ -422,9 +438,8 @@ function claimPage() {
   else if (scenario === 'heart') body = heart ? `<div class="card result-panel"><small>${simulation.heartStarted ? '心臟病／中風累積賠償' : '心臟病／中風賠償預覽'}</small><strong>累計 ${heart.events.at(-1).cumulativePercent}%</strong><p>${simulation.heartStarted ? `已加入 ${heart.events.length} / ${heart.maxClaims} 次 · 尚餘 ${heart.remainingClaims} 次機會` : '首次賠償只作預覽，尚未計入三類疾病累積賠償。'}</p></div><ol class="claim-timeline">${heart.events.map(event => claimEvent(event, `${event.age}歲`)).join('')}</ol><div class="actions">${!simulation.heartStarted ? '<button class="secondary" id="heart-start">加入首次心臟病／中風模擬</button>' : `<button class="secondary" id="heart-next" ${heart.remainingClaims ? '' : 'disabled'}>加入下一次 · 相隔 1 年</button>`}<button class="subtle" id="heart-reset">重設情境</button></div><p class="muted">僅展示已核實數字；實際合約資格須另行核實。</p>` : `<div class="card"><h2>心臟病／中風</h2><p class="verify">VERIFY REQUIRED：目前官方 Claim_Rules 這筆資料欄位錯位，賠償百分比、次數與間隔暫不能作為正式計算。</p><p>客戶目前 ${age} 歲。待官方規則修正後，這裡會以實際年齡顯示每次賠償、累計及餘下機會。</p></div>`;
   else body = id === 'OYS2' && dementia ? `<div class="card result-panel"><small>${simulation.dementiaStarted ? '腦退化症累積賠償' : '腦退化症賠償預覽'} · 使用已確認業務規則</small><strong>首次 100%</strong><p>其後每年 6% 基本保額，${simulation.dementiaStarted ? `目前顯示到 ${throughAge} 歲；只計入已選擇的期間。` : '預設顯示到約三年後，但未加入累積總額。'}</p><p>到 ${throughAge} 歲累計 ${dementia.events.at(-1).cumulativePercent}% · HK$${money(dementia.events.at(-1).cumulativeAmount)}</p></div><ol class="claim-timeline">${dementia.events.slice(-8).map(event => claimEvent(event, `${event.age}歲`)).join('')}</ol><div class="actions">${!simulation.dementiaStarted ? '<button class="secondary" id="dementia-start">加入首次腦退化症模擬</button>' : ''}<button class="secondary" data-dementia-years="1" ${!simulation.dementiaStarted ? 'disabled' : ''}>再看 1 年</button><button class="secondary" data-dementia-years="10" ${!simulation.dementiaStarted ? 'disabled' : ''}>再看 10 年</button><button class="subtle" id="dementia-reset">重設情境</button></div><p class="muted">合約資格與付款時間仍須核實。</p>` : '<p class="verify">此方案的腦退化症規則尚待核實。</p>';
   const total = multiClaimGrandTotalFromSimulation({ cancer, heart, dementia }, simulation);
-  render(`<section class="hero"><span class="eyebrow">多重賠償</span><h1>第一次之後，保障怎樣延續？</h1><div class="ava-comparison experience-grid"><div class="card"><h2>一次保障</h2><p>確診 → 首次保障 → 合約完結</p></div><div class="card"><h2>延續保障</h2><p>確診 → 首次保障 → 治療／康復 → 延續保障</p></div></div>${experienceNav()}</section><div class="claim-controls">${continuingPlans().length > 1 ? `<div class="field"><label for="claim-plan">延續保障方案</label><select id="claim-plan">${continuingPlans().map(item => `<option value="${escapeHtml(planKey(item))}" ${planKey(item) === id ? 'selected' : ''}>${escapeHtml(planName(item))}</option>`).join('')}</select></div>` : ''}<div class="field"><label for="claim-age">客戶目前年齡</label><input id="claim-age" type="number" min="1" step="1" value="${age ?? ''}"></div><div class="field"><label for="claim-sum">${escapeHtml(plan ? planName(plan) : '延續保障方案')}基本保額（HK$）</label><input id="claim-sum" data-money-input="claim-sum" type="text" inputmode="numeric" value="${moneyInputValue(sum)}"></div></div><div class="scenario-nav" role="group" aria-label="選擇情境">${[['cancer','癌症'],['heart','心臟病／中風'],['dementia','腦退化症']].map(([key,label]) => `<button class="${scenario === key ? 'primary' : 'secondary'}" data-scenario="${key}" aria-pressed="${scenario === key}">${label}</button>`).join('')}</div><section class="scenario-body">${body}</section>${multiClaimGrandTotalMarkup(total)}`);
+  render(`<section class="hero"><span class="eyebrow">多重賠償</span><h1>第一次之後，保障怎樣延續？</h1><div class="claim-intro"><h2>賠償效果</h2><p>首次合資格賠償後，簡護合約完結；愛伴航2可按條款啟動保費豁免及延續保障。</p></div>${experienceNav()}</section><div class="claim-controls">${continuingPlans().length > 1 ? `<div class="field"><label for="claim-plan">延續保障方案</label><select id="claim-plan">${continuingPlans().map(item => `<option value="${escapeHtml(planKey(item))}" ${planKey(item) === id ? 'selected' : ''}>${escapeHtml(planName(item))}</option>`).join('')}</select></div>` : ''}<div class="field"><label for="claim-sum">${escapeHtml(plan ? planName(plan) : '延續保障方案')}基本保額（HK$）</label><input id="claim-sum" data-money-input="claim-sum" type="text" inputmode="numeric" value="${moneyInputValue(sum)}"></div></div><div class="scenario-nav" role="group" aria-label="選擇情境">${[['cancer','癌症'],['heart','心臟病／中風'],['dementia','腦退化症']].map(([key,label]) => `<button class="${scenario === key ? 'primary' : 'secondary'}" data-scenario="${key}" aria-pressed="${scenario === key}">${label}</button>`).join('')}</div><section class="scenario-body">${body}</section>${multiClaimGrandTotalMarkup(total)}`);
   document.querySelector('#claim-plan')?.addEventListener('change', event => { frontstage().claimPlanId = event.target.value; resetMultiClaimSimulation(); persistUser(); claimPage(); });
-  document.querySelector('#claim-age')?.addEventListener('change', event => { frontstage().age = Math.max(0, Math.trunc(Number(event.target.value) || 0)); resetMultiClaimSimulation(); persistUser(); claimPage(); });
   document.querySelector('#claim-sum')?.addEventListener('input', event => { const value = formatMoneyInput(event.target); if (id) { frontstage().sums ||= {}; frontstage().sums[id] = value; } persistUser(); });
   document.querySelector('#claim-sum')?.addEventListener('change', () => { resetMultiClaimSimulation(); persistUser(); claimPage(); });
   document.querySelectorAll('[data-scenario]').forEach(button => button.addEventListener('click', () => { frontstage().scenario = button.dataset.scenario; persistUser(); claimPage(); }));
@@ -462,94 +477,60 @@ function premiumPage() {
   for (const [selector, key, convert] of [['#premium-age','age',parseIssueAge],['#premium-gender','gender',String],['#premium-smoker','smoker',String],['#premium-vitality','vitality',value => value === 'yes'],['#premium-term','payTerm',Number],['#premium-mode','premiumPaymentMode',String]]) document.querySelector(selector)?.addEventListener('change', event => { frontstage()[key] = convert(event.target.value); persistUser(); premiumPage(); });
 }
 
-function posterPage() {
-  const j = recoveryState();
-  if (!['income','savings','protection'].every(k => j.confirmedInputs[k]) || !(j.targetMonths > 0)) {
-    render('<section class="hero"><h1>你的休養保障總結</h1><p>請先完成休養財務資料，再製作總結。</p><a class="button primary" href="#/recovery">返回休養資料</a></section>'); return;
-  }
-  const id = frontstage().posterPlanId || '';
-  const plan = plans().find(item => planKey(item) === id);
-  const age = savedAge(); const gender = frontstage().gender; const smoker = frontstage().smoker;
-  const term = Number(frontstage().payTerm) || 18;
-  const sum = Number(frontstage().sums?.[id]) || 0;
-  const evidence = plan && ['M','F'].includes(gender) && ['smoker','non-smoker'].includes(smoker)
-    ? premiumEvidence(state.official?.premium, plan, gender, age, smoker, term, sum) : null;
-  const summary = plan ? planProtectionSummary({plan, benefits: datasets().Benefits, sumAssured: sum, age}) : null;
-  const quote = premiumQuote(evidence, summary?.health, healthProgramParticipating());
-  const payout = summary ? claimOutcome(summary, 'major') : null;
-  const ready = Boolean(plan && (id !== 'OYS2' || [10,18,25].includes(Number(frontstage().payTerm))) && quote.status === 'AVAILABLE' && payout?.status === 'VERIFIED' && Number.isFinite(payout.amount));
-  render(`<section class="hero"><h1>你的休養保障總結</h1><p class="support">選擇一個已輸入保額的方案，按目前資料製作圖片。</p><label for="poster-plan">選擇方案</label><select id="poster-plan"><option value="">請選擇</option>${plans().map(p => `<option value="${escapeHtml(planKey(p))}" ${planKey(p) === id ? 'selected' : ''}>${escapeHtml(planName(p))}</option>`).join('')}</select><div class="grid"><div class="field"><label for="poster-gender">性別</label><select id="poster-gender"><option value="">請選擇</option><option value="M" ${gender === 'M' ? 'selected' : ''}>男</option><option value="F" ${gender === 'F' ? 'selected' : ''}>女</option></select></div><div class="field"><label for="poster-smoker">吸煙狀態</label><select id="poster-smoker"><option value="">請選擇</option><option value="non-smoker" ${smoker === 'non-smoker' ? 'selected' : ''}>非吸煙</option><option value="smoker" ${smoker === 'smoker' ? 'selected' : ''}>吸煙</option></select></div><div class="field"><label for="poster-term">供款期（愛伴航2）</label><select id="poster-term"><option value="">請選擇</option>${[10,18,25].map(n => `<option value="${n}" ${Number(frontstage().payTerm) === n ? 'selected' : ''}>${n} 年</option>`).join('')}</select></div></div><p class="muted">${ready ? '資料已可用於製作總結。最終保費及賠償按正式建議書和保單條款確認。' : '請先輸入投保年齡、性別、吸煙狀態、供款期及方案保額；保費與保障資料須可核實。'}</p><div class="actions"><a class="button secondary" href="#/premiums">檢查保費資料</a><button class="primary" id="poster-save" ${ready ? '' : 'disabled'}>儲存 PNG</button><button class="secondary" id="poster-share" ${ready ? '' : 'disabled'}>分享</button></div></section>`);
-  document.querySelector('#poster-plan').addEventListener('change', e => { frontstage().posterPlanId = e.target.value; persistUser(); posterPage(); });
-  for (const [selector, key] of [['#poster-gender','gender'], ['#poster-smoker','smoker'], ['#poster-term','payTerm']]) document.querySelector(selector).addEventListener('change', e => { frontstage()[key] = e.target.value; persistUser(); posterPage(); });
-  if (!ready) return;
-  const generate = async () => {
-    const r = recoveryResult(); const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 1600;
-    const c = canvas.getContext('2d'); c.fillStyle = '#f2f7fa'; c.fillRect(0,0,1200,1600);
-    c.fillStyle = '#173c57'; c.font = 'bold 52px sans-serif'; c.fillText('你的休養保障總結', 75, 110);
-    c.font = '30px sans-serif'; c.fillStyle = '#49687a'; c.fillText('以現有安排，規劃安心休養的時間', 75, 165);
-    const rows = [
-      ['關注', j.concerns.map(v => journeyCardText(datasets().Product_Content,'P01',concerns.indexOf(v),v)).join('、') || '沒有選擇'], ['期望', j.expectations.map(v => journeyCardText(datasets().Product_Content,'P02',expectations.indexOf(v),v)).join('、') || '沒有選擇'],
-      ['每月收入作生活費估算（不代表休養收入）', `HK$${money(r.monthlyExpenses)}`],
-      ['可動用儲蓄', `HK$${money(r.availableSavings)}`], ['現有危疾保障（須符合索償）', `HK$${money(r.existingProtection)}`],
-      ['估算每月生活需要', `HK$${money(r.monthlyShortfall)}`], ['只計儲蓄', r.savingsMonths === null ? '收入為 0，未能估算月份' : `約 ${r.savingsMonths.toFixed(1)} 個月`],
-      ['假設現有保障成功索償', r.conditionalExistingMonths === null ? '收入為 0，未能估算月份' : `約 ${r.conditionalExistingMonths.toFixed(1)} 個月`],
-      [`${r.targetMonths} 個月額外保障參考`, `HK$${money(r.additionalProtection)}`],
-      ['選定方案及基本保額', `${planName(plan)} · HK$${money(sum)}`], ['參考年繳保費', `HK$${money(quote.annual)}`],
-      ['假設現有及新保障成功索償', r.monthlyShortfall === 0 ? '收入為 0，未能估算月份' : `約 ${((r.availableSavings+r.existingProtection+payout.amount)/r.monthlyShortfall).toFixed(1)} 個月`]
-    ];
-    c.font = '28px sans-serif';
-    const wrap = (value, width) => {
-      const lines = []; let line = '';
-      for (const char of String(value)) {
-        if (line && c.measureText(line + char).width > width) { lines.push(line); line = ''; }
-        line += char;
-      }
-      lines.push(line); return lines;
-    };
-    const layout = rows.map(([label, value]) => {
-      const labels = wrap(label, 365), values = wrap(value, 650);
-      return { labels, values, height: 86 + (Math.max(labels.length, values.length) - 1) * 36 };
-    });
-    const posterImages = [...j.concerns.map(v => journeyPhotoIndex('P01',concerns.indexOf(v))), ...j.expectations.map(v => journeyPhotoIndex('P02',expectations.indexOf(v)))];
-    const imageArea = posterImages.length ? 180 : 0;
-    const footerY = Math.max(1395, 235 + imageArea + layout.reduce((sum, row) => sum + row.height, 0) + 35);
-    canvas.height = Math.max(1600, footerY + 205);
-    c.fillStyle = '#f2f7fa'; c.fillRect(0,0,1200,canvas.height);
-    c.fillStyle = '#173c57'; c.font = 'bold 52px sans-serif'; c.fillText('你的休養保障總結', 75, 110);
-    c.font = '30px sans-serif'; c.fillStyle = '#49687a'; c.fillText('以現有安排，規劃安心休養的時間', 75, 165);
-    if (posterImages.length) {
-      const sprite = await new Promise(resolve => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = new URL('../assets/recovery-scenarios.png', import.meta.url).href; });
-      if (sprite) {
-        const w = sprite.naturalWidth / 4, h = sprite.naturalHeight / 3;
-        const size = Math.min(150, 1050 / posterImages.length - 8);
-        const start = (1200 - posterImages.length * (size + 8)) / 2;
-        posterImages.forEach((index,i) => c.drawImage(sprite,(index%4)*w,Math.floor(index/4)*h,w,h,start+i*(size+8),210,size,size));
-      }
-    }
-    let y = 235 + imageArea; c.font = '28px sans-serif';
-    for (const row of layout) {
-      c.fillStyle = '#49687a'; row.labels.forEach((line,i) => c.fillText(line,75,y+i*36));
-      c.fillStyle = '#173c57'; row.values.forEach((line,i) => c.fillText(line,465,y+i*36));
-      y += row.height;
-    }
-    c.font = '23px sans-serif'; c.fillStyle = '#49687a';
-    c.fillText('估算假設收入及開支持續不變，不代表康復時間。',75,footerY);
-    c.fillText('保障賠償須符合保單條款並獲批；保費以正式建議書為準。',75,footerY+40);
-    c.fillText('不包含未核實的附加保障，實際保障及條件以保單為準。',75,footerY+80);
-    c.fillText(`投保 ${age} 歲 · ${gender === 'M' ? '男' : '女'} · ${smoker === 'smoker' ? '吸煙' : '非吸煙'}${id === 'OYS2' ? ` · 供款 ${term} 年` : ''} · 健康程式${healthProgramParticipating() ? '已參加（會費另計）' : '未參加'}`,75,footerY+120);
-    return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-  };
-  document.querySelector('#poster-save').addEventListener('click', async () => { const blob = await generate(); if (!blob) return setStatus('圖片未能製作', true); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'AVA-休養保障總結.png'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); });
-  document.querySelector('#poster-share').addEventListener('click', async () => { const blob = await generate(); if (!blob) return setStatus('圖片未能製作', true); const file = new File([blob], 'AVA-休養保障總結.png', {type:'image/png'}); if (navigator.canShare?.({files:[file]})) { try { await navigator.share({files:[file], title:'休養保障總結'}); } catch (error) { if (error.name !== 'AbortError') setStatus('分享未能完成，請先儲存圖片。', true); } } else setStatus('此裝置未支援分享圖片，請先儲存圖片。'); });
+function presentationData() {
+  const j = recoveryState(), f = frontstage(), records = datasets().Product_Content;
+  const result = j.confirmedInputs.income && j.confirmedInputs.savings && j.confirmedInputs.protection && Number.isInteger(j.targetMonths) && j.targetMonths > 0
+    ? journeyComparison({income:j.monthlyIncome,savings:j.availableSavings,protection:flow().existingProtection,months:j.targetMonths}) : null;
+  const groups = [['P01','你的擔憂',j.concerns,concerns],['P02','你的休養期望',j.expectations,expectations],['P06','建立保障的意義',j.outcomes,outcomes]].map(([page,label,selected,options]) => ({
+    label, items:selected.filter(v => options.includes(v)).map(v => ({index:journeyPhotoIndex(page,options.indexOf(v)), text:journeyCardText(records,page,options.indexOf(v),v)}))
+  }));
+  const plansShown = routedPlans().filter(p => Number(f.sums?.[planKey(p)]) > 0).map(plan => {
+    const id = planKey(plan), sum = Number(f.sums[id]), term = id === 'OYS2' ? Number(f.payTerm) : null;
+    const evidence = premiumEvidence(state.official?.premium,plan,f.gender,savedAge(),f.smoker,term,sum);
+    const health = healthProgramEffect(datasets().Health_Program,id,healthProgramParticipating(),sum);
+    const quote = premiumQuote(evidence,health,healthProgramParticipating());
+    const summary = planProtectionSummary({plan,benefits:datasets().Benefits,sumAssured:sum,age:savedAge()});
+    const payout = claimOutcome(summary,'major');
+    return {id,name:planName(plan),sum,term,quote,payout: payout.status === 'VERIFIED' ? payout.amount : null};
+  });
+  const income = Number(j.monthlyIncome) || 0;
+  return {groups,result,income,months:j.targetMonths,plans:plansShown,
+    currentMonths:result?.conditionalMonths ?? null,
+    combinedMonths:result && income > 0 && plansShown.length && plansShown.every(p => Number.isFinite(p.payout)) ? (result.conditionalTotal + plansShown.reduce((n,p) => n+p.payout,0))/income : null};
+}
+function presentation() {
+  const data = presentationData();
+  const monthText = n => n === null ? '未能估算' : `${n.toFixed(1)} 個月`;
+  const groups = data.groups.filter(g => g.items.length).map(g => `<section class="card presentation-group"><h2>${g.label}</h2><div class="presentation-images">${g.items.map(item => `<div><span class="recovery-photo" style="background-position:${item.index%4*100/3}% ${Math.floor(item.index/4)*50}%" aria-hidden="true"></span><p>${escapeHtml(item.text)}</p></div>`).join('')}</div></section>`).join('');
+  const products = data.plans.map(p => `<article class="card presentation-plan"><h3>${escapeHtml(p.name)}</h3><p>基本保額 <strong>HK$${money(p.sum)}</strong></p><p>年繳保費 <strong>${p.quote.status === 'AVAILABLE' ? 'HK$'+money(p.quote.annual) : escapeHtml(p.quote.reason || '保費待確認')}</strong></p><p>供款年期 <strong>${p.id === 'SCE' ? '按續保安排' : p.term ? p.term+' 年' : '待確認'}</strong></p><h4>賠償效果</h4>${p.id === 'SCE' ? '<p>主要危疾賠償後，合約完結。</p>' : '<p>首次合資格賠償後，保費免繳及延續保障按條款啟動。</p><p>癌症合共最多600% · 心臟病／中風合共最多300% · 腦退化首次100%及其後每年6%</p>'}</article>`).join('');
+  render(`<section class="hero presentation"><h1>個人危疾保障建議</h1><p class="support">安心休養 · 守護家人 · 保留未來</p>${groups || '<p>尚未選擇情境。</p>'}
+    ${data.result ? `<section class="card"><h2>你的生活支援需要</h2><div class="journey-metrics"><div>期望維持<strong>${data.months} 個月</strong></div><div>所需金額<strong>HK$${money(data.result.required)}</strong></div><div class="finance-savings">現有安排可支持<strong>${monthText(data.currentMonths)}</strong></div></div></section>` : '<p>完成情境財務資料後可顯示支持月數。</p>'}
+    <section><h2>保障建議</h2><div class="grid">${products || '<p>請先在方案比較輸入所選產品的基本保額。</p>'}</div></section>
+    ${data.plans.length ? `<section class="card finance-protection"><h2>連同建議保障合共可支持</h2><strong>${monthText(data.combinedMonths)}</strong></section>` : ''}
+    <p class="muted">月份以每月收入估算生活需要，假設現有及新增危疾保障均符合索償條件。實際賠償及保費以保單條款及正式建議書為準。</p>
+    <div class="actions"><a class="button primary" href="#/poster">預覽及分享 PNG</a><a class="button secondary" href="#/plan-comparison" data-compare-mode>調整方案</a></div></section>`, 'presentation');
 }
 
-function presentation() { const s = supportSummary(); const chosen = routedPlans(); const result = selectedProtection(chosen, datasets().Benefits, chosen.map(planKey), frontstage().sums || {}, flow().monthlyNeed); const scenario = frontstage().scenario; const age = savedAge(); const continuing = continuingPlan(); const sum = Number(frontstage().sums?.[continuing && planKey(continuing)]) || 0; const cancer = scenario === 'cancer' && continuing && age && sum ? cancerTimeline({ rules: datasets().Claim_Rules, planId: planKey(continuing), sumAssured: sum, age, actions: frontstage().cancerActions || [] }) : null; const dementia = scenario === 'dementia' && age && sum ? dementiaTimeline({ sumAssured: sum, age, throughAge: Math.max(age, Number(frontstage().throughAge) || age + 3) }) : null; const claimSummary = cancer ? `癌症：${ageLabel(cancer.events.at(-1).ageMonths)}累計 ${cancer.events.at(-1).cumulativePercent}%；延續保障餘額 ${cancer.remainingPercent}%。` : dementia ? `腦退化症：到 ${dementia.events.at(-1).age} 歲累計 ${dementia.events.at(-1).cumulativePercent}%；其後按已確認規則每年延續，終身。` : scenario === 'heart' ? '心臟病／中風：官方規則欄位待修正，金額與時間線 VERIFY REQUIRED。' : ''; render(`<section class="hero presentation"><span class="eyebrow">Customer Presentation</span><h1>你的生活支援預備金</h1><p class="support">重大疾病發生時，治療、康復時間和生活開支會同時存在。</p><section class="grid"><article class="card metric"><small>希望準備</small><strong>HK$${money(s.desired)}</strong><span>${flow().desiredMonths} 個月 × 每月 HK$${money(flow().monthlyNeed)}</span></article><article class="card metric"><small>現有保障約等於</small><strong>${s.months.toFixed(1)} 個月</strong><span>現有 HK$${money(s.existing)}</span></article></section><div class="card"><h2>一次與延續</h2><p>一次保障：首次賠償後合約完結。延續保障：首次賠償後，符合條件可繼續獲得保障。</p><p>現有保障支持約 ${s.months.toFixed(1)} / ${flow().desiredMonths} 個月。</p></div>${chosen.length ? `<div class="card"><h2>實際方案比較</h2><p>${chosen.map(p => escapeHtml(planName(p))).join('、')}</p><p><strong>所選方案主要危疾保障算術合計 HK$${money(result.total)}</strong>${result.months === null ? '' : ` · 約 ${result.months.toFixed(1)} 個月生活需要`}</p><small>只作展示兩種保障規模；不同保單或事件不一定同時賠付。</small></div>` : ''}${claimSummary ? `<div class="card"><h2>多重賠償情境</h2><p>${claimSummary}</p></div>` : ''}<div class="card"><h2>方案保費</h2>${chosen.map(plan => {
-    const id = planKey(plan), f = frontstage(), term = Number(f.payTerm) || 18;
-    const evidence = premiumEvidence(state.official?.premium,plan,f.gender,age,f.smoker,term,Number(f.sums?.[id]) || 0);
-    const health = healthProgramEffect(datasets().Health_Program,id,healthProgramParticipating(),Number(f.sums?.[id]) || 0);
-    const quote = premiumQuote(evidence,health,healthProgramParticipating());
-    return `<p>${escapeHtml(planName(plan))}</p>${renderPremiumFigures(quote,f.premiumPaymentMode)}`;
-  }).join('')}</div><div class="actions"><a class="button primary" href="#/comparison">查看方案比較</a><a class="button secondary" href="#/plans">返回方案</a><a class="button secondary" href="#/flow">返回 Guided Flow</a></div></section>`, 'presentation'); }
+function posterPage() {
+  const data = presentationData();
+  render(`<section class="hero"><h1>個人危疾保障建議</h1><p>以目前客戶展示資料製作 PNG。</p><div id="poster-preview" aria-live="polite"></div><div class="actions"><button class="primary" id="poster-save" disabled>儲存 PNG</button><button class="secondary" id="poster-share" disabled>分享</button><a class="button subtle" href="#/presentation">返回客戶展示</a></div></section>`);
+  const save = document.querySelector('#poster-save'), share = document.querySelector('#poster-share');
+  let blob, url;
+  createCriticalPoster(data).then(result => {
+    if (!result) throw new Error('圖片未能製作');
+    blob = result; url = URL.createObjectURL(blob);
+    const image = document.createElement('img'); image.src = url; image.alt = '個人危疾保障建議 PNG 預覽'; image.className = 'poster-preview-image';
+    document.querySelector('#poster-preview')?.replaceChildren(image);
+    const complete = Boolean(data.result && data.plans.length && data.plans.every(p => p.quote.status === 'AVAILABLE' && Number.isFinite(p.payout)));
+    save.disabled = share.disabled = !complete;
+    if (!complete) { const note = document.createElement('p'); note.textContent = '請先完成情境資料、方案保額及可核實保費，才可儲存或分享。'; document.querySelector('#poster-preview')?.prepend(note); }
+  }).catch(() => { const preview = document.querySelector('#poster-preview'); if (preview) preview.textContent = '圖片未能製作，請重新開啟預覽。'; });
+  save.addEventListener('click', () => { if (!blob) return; const a = document.createElement('a'); a.href = url; a.download = 'AVA-個人危疾保障建議.png'; a.click(); });
+  share.addEventListener('click', async () => { if (!blob) return; const file = new File([blob],'AVA-個人危疾保障建議.png',{type:'image/png'});
+    if (!navigator.canShare?.({files:[file]})) return setStatus('此裝置未支援分享圖片，請先儲存 PNG。');
+    try { await navigator.share({files:[file],title:'個人危疾保障建議'}); } catch (error) { if (error.name !== 'AbortError') setStatus('分享未能完成，請先儲存 PNG。',true); }
+  });
+}
 
 function returnContext() { return resolveAvaReturnContext({ referrer: document.referrer, currentUrl: location.href }); }
 async function returnToAva(event) { event?.preventDefault(); if (dirty() && !await confirmDiscard()) return; const context = returnContext(); const fallback = canEdit ? 'https://ivancww.github.io/avaplatform/?avaSurface=user' : 'https://ivancww.github.io/avaplatform/'; window.location.assign(context || fallback); }
