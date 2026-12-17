@@ -457,3 +457,6 @@ textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
   .journey-screen .journey-recap { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .journey-screen .journey-recap[data-thumb-count="3"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+/* Selected cards retain readable text on the pale selection background. */
+.journey-screen .recovery-card[aria-pressed="true"] { color:#25365c; }
