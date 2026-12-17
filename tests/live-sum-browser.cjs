@@ -12,6 +12,18 @@ const assert = require('node:assert/strict');
       await page.route('https://script.google.com/**',r=>r.abort());
       await page.goto('http://127.0.0.1:8765/?avaEntry=frontend'); await page.evaluate(() => location.hash = '#/plan-comparison');
       const sce=page.locator('#sum-SCE'),oys=page.locator('#sum-OYS2'); await sce.waitFor();
+      const issueAge=page.locator('#plan-age'), diagnosisAge=page.locator('#diagnosis-age');
+      for (const input of [issueAge,diagnosisAge]) {
+        assert.equal(await input.getAttribute('type'),'number');
+        assert.equal(await input.getAttribute('placeholder'),'手動輸入年齡');
+      }
+      await issueAge.fill('31'); await issueAge.blur();
+      assert.equal(await issueAge.inputValue(),'31');
+      await diagnosisAge.fill('36'); await diagnosisAge.blur();
+      assert.equal(await diagnosisAge.inputValue(),'36');
+      await issueAge.fill('30'); await issueAge.blur();
+      await diagnosisAge.fill('35'); await diagnosisAge.blur();
+
       for (const [input,id] of [[sce,'SCE'],[oys,'OYS2']]) {
         await input.click(); await input.press('ControlOrMeta+A'); await input.press('Backspace');
         await input.pressSequentially('100000', {delay:5});

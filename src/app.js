@@ -1,8 +1,8 @@
-import { createCriticalPoster } from './domain/critical-poster.js?v=0.6.23';
-import { journeyComparison } from './domain/journey-comparison.js?v=0.6.23';
-import { installReleaseNotice } from './release-notice.js?v=0.6.23';
+import { createCriticalPoster } from './domain/critical-poster.js?v=0.6.24';
+import { journeyComparison } from './domain/journey-comparison.js?v=0.6.24';
+import { installReleaseNotice } from './release-notice.js?v=0.6.24';
 import { calculateRecoverySupport } from './domain/recovery-support.js?v=0.6.19';
-import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles, recoveryConfiguredText, recoveryCardOrder, recoverySpriteIndex, recoveryPageOrder, recoveryExitRoute, journeyCardText, journeyCardOrder, journeyPhotoIndex } from './domain/recovery-journey.js?v=0.6.23';
+import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles, recoveryConfiguredText, recoveryCardOrder, recoverySpriteIndex, recoveryPageOrder, recoveryExitRoute, journeyCardText, journeyCardOrder, journeyPhotoIndex } from './domain/recovery-journey.js?v=0.6.24';
 import { createDraft, createIntro, draftChanged, savePagesVerified, saveScenario } from './user-edit.js?v=0.6.19';
 import { CI_APP_ID, GAS_DATA_API_URL, exchangeAdminLaunch, loadOfficialData, refreshOfficialData, premiumMatrixHasExpectedHeaders, normalizeStructuredData, validateOfficialData, writeOfficialData } from './data/data-api.js?v=0.6.19';
 import { createUserBackup, loadOfficialCache, loadUserState, normalizeUserState, restoreUserBackup, saveOfficialCache, saveUserMediaReference, saveUserState } from './data/storage.js?v=0.6.19';
@@ -10,15 +10,15 @@ import { diseaseResourcesForProduct, firebaseResourceUrl, productBrochureForProd
 import { calculateSupportReserve, createFlowState, nextFlowStep, previousFlowStep, translateProtectionToMonths } from './domain/flow-state.js?v=0.6.19';
 import { getActivePlans, resolveClaimRules } from './domain/product-engine.js?v=0.6.19';
 import { verificationState } from './domain/verification.js?v=0.6.19';
-import { cancerTimeline, dementiaTimeline, heartStrokeTimeline, multiClaimGrandTotalFromSimulation, combinedPlanPayout, emptyMultiClaimSimulation, isNewMultiClaimEntry, paymentEndAge, premiumEvidence, selectedProtection } from './domain/frontstage-experience.js?v=0.6.23';
+import { cancerTimeline, dementiaTimeline, heartStrokeTimeline, multiClaimGrandTotalFromSimulation, combinedPlanPayout, emptyMultiClaimSimulation, isNewMultiClaimEntry, paymentEndAge, premiumEvidence, selectedProtection } from './domain/frontstage-experience.js?v=0.6.24';
 import { claimOutcome, healthProgramEffect, planProtectionSummary as basePlanProtectionSummary, remainingMajorProtectionAfterEarlyClaim, supportMonthsForPayout, verifiedPlanBenefits } from './domain/plan-experience.js?v=0.6.19';
 import { formatMoneyText, parseMoneyText } from './domain/input-format.js?v=0.6.19';
-import { premiumQuote, renderPremiumFigures, calculatePremiumSchedule, renderPremiumSchedule } from './domain/premium-engine.js?v=0.6.23';
+import { premiumQuote, renderPremiumFigures, calculatePremiumSchedule, renderPremiumSchedule } from './domain/premium-engine.js?v=0.6.24';
 import { renderBrochureAction, renderPlanComparisonLayout } from './domain/frontstage-render.js?v=0.6.19';
 import { resolveAvaReturnContext } from './integration/return-context.js?v=0.6.19';
 import { uploadOfficialMedia, validateMediaFile } from './integration/firebase-media.js?v=0.6.19';
-import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.23';
-import { APP_VERSION } from './version.js?v=0.6.23';
+import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.24';
+import { APP_VERSION } from './version.js?v=0.6.24';
 
 const main = document.querySelector('#main-content');
 const status = document.querySelector('#status');
@@ -151,7 +151,7 @@ function recoveryPage() {
   if (step === 2) {
     const selected = [...j.concerns.map(v => ({index:journeyPhotoIndex('P01',concerns.indexOf(v)),label:journeyCardText(records,'P01',concerns.indexOf(v),v)})), ...j.expectations.map(v => ({index:journeyPhotoIndex('P02',expectations.indexOf(v)),label:journeyCardText(records,'P02',expectations.indexOf(v),v)}))];
     const thumbs = selected.map(item => `<div class="journey-thumb">${photo(item.index)}<span>${escapeHtml(item.label)}</span></div>`).join('');
-    body = `<div class="journey-recap" style="--thumb-count:${Math.max(1,selected.length)}">${thumbs}</div><div class="time-options">${[[6,'6個月'],[12,'1年'],[18,'18個月'],[24,'2年'],[36,'3年']].map(([n,label]) => `<button class="choice" data-recovery-months="${n}" aria-pressed="${!j.manualMonths && j.targetMonths === n}">${label}</button>`).join('')}<button class="choice" data-recovery-manual aria-pressed="${!!j.manualMonths}">${copy('P03','MANUAL','手動輸入')}</button></div>${j.manualMonths ? `<div class="field"><label for="recovery-custom">${copy('P03','MONTHS','月數')}</label><input id="recovery-custom" type="number" min="1" max="1200" step="1" inputmode="numeric" value="${Number.isInteger(j.targetMonths) ? j.targetMonths : ''}"></div>` : ''}`;
+    body = `<div class="journey-recap" data-thumb-count="${selected.length}" style="--thumb-count:${Math.max(1,selected.length)}">${thumbs}</div><div class="time-options">${[[6,'6個月'],[12,'1年'],[18,'18個月'],[24,'2年'],[36,'3年']].map(([n,label]) => `<button class="choice" data-recovery-months="${n}" aria-pressed="${!j.manualMonths && j.targetMonths === n}">${label}</button>`).join('')}<button class="choice" data-recovery-manual aria-pressed="${!!j.manualMonths}">${copy('P03','MANUAL','手動輸入')}</button></div>${j.manualMonths ? `<div class="field"><label for="recovery-custom">${copy('P03','MONTHS','月數')}</label><input id="recovery-custom" type="number" min="1" max="1200" step="1" inputmode="numeric" value="${Number.isInteger(j.targetMonths) ? j.targetMonths : ''}"></div>` : ''}`;
   }
   if (step === 3) {
     const fields = [['income','每月收入',j.monthlyIncome],['savings','現有儲備',j.availableSavings],['protection','現有危疾保額',flow().existingProtection]];
@@ -269,11 +269,25 @@ function brochureActionMarkup(planId) {
   const brochures = productBrochureForProduct(datasets().Product_Content, planId, currentUserResourceOverrides(), currentUserBinding());
   return renderBrochureAction(brochures[0]);
 }
+// Shared inputs keep the premium page and customer presentation on the same quote.
+function currentQuoteInputs() {
+  const f = frontstage();
+  return { age: savedAge(), gender: f.gender === 'F' ? 'F' : 'M',
+    smoker: f.smoker === 'smoker' ? 'smoker' : 'non-smoker',
+    term: [10,18,25].includes(Number(f.payTerm)) ? Number(f.payTerm) : 18 };
+}
+function currentPlanQuote(plan) {
+  const { age, gender, smoker, term } = currentQuoteInputs();
+  const id = planKey(plan), sum = Number(frontstage().sums?.[id]) || 0;
+  const evidence = premiumEvidence(state.official?.premium, plan, gender, age, smoker, term, sum);
+  const health = planProtectionSummary({ plan, benefits: datasets().Benefits, sumAssured: sum, age }).health;
+  return { evidence, health, quote: premiumQuote(evidence, health, healthProgramParticipating()) };
+}
 function planComparisonCard(plan, age, diagnosisAge, compareBoth = false) {
   const id = planKey(plan); const sum = Number(frontstage().sums?.[id]) || 0;
   const summary = planProtectionSummary({ plan, benefits: datasets().Benefits, sumAssured: sum, age, diagnosisAge });
   const type = selectedClaimType();
-  return `<article class="card comparison-plan" data-plan-card="${escapeHtml(id)}" data-claim-type="${escapeHtml(type)}"><span class="tag">${escapeHtml(plan.plan_category || plan.badge || '方案')}</span><div class="plan-title-line"><h2>${escapeHtml(planName(plan))}</h2></div><p class="support">${escapeHtml(planKind(plan))} · 投保年齡 ${age ?? '待輸入'}</p>${protectionRows(summary)}<div class="claim-selector" role="group" aria-label="選擇賠償類型"><button class="choice ${type === 'major' ? 'is-selected' : ''}" type="button" data-claim-type="major" data-plan-claim="${escapeHtml(id)}" aria-pressed="${type === 'major'}">主要危疾</button><button class="choice ${type === 'early' ? 'is-selected' : ''}" type="button" data-claim-type="early" data-plan-claim="${escapeHtml(id)}" aria-pressed="${type === 'early'}">早期疾病</button></div><p class="active-result-note">${compareBoth ? `兩份方案同步顯示：${claimLabel(type)}` : `目前情境：${claimLabel(type)}`}</p><div class="actions"><a class="button subtle" href="#/plans/${encodeURIComponent(id)}/diseases">查看保障疾病種類</a>${brochureActionMarkup(id)}</div></article>`;
+  return `<article class="card comparison-plan" data-plan-card="${escapeHtml(id)}" data-claim-type="${escapeHtml(type)}"><span class="tag">${escapeHtml(plan.plan_category || plan.badge || '方案')}</span><div class="plan-title-line"><h2>${escapeHtml(planName(plan))}</h2><span class="plan-kind">${escapeHtml(planKind(plan))}</span></div>${protectionRows(summary)}<div class="claim-selector" role="group" aria-label="選擇賠償類型"><button class="choice ${type === 'major' ? 'is-selected' : ''}" type="button" data-claim-type="major" data-plan-claim="${escapeHtml(id)}" aria-pressed="${type === 'major'}">主要危疾</button><button class="choice ${type === 'early' ? 'is-selected' : ''}" type="button" data-claim-type="early" data-plan-claim="${escapeHtml(id)}" aria-pressed="${type === 'early'}">早期疾病</button></div><p class="active-result-note">${compareBoth ? `兩份方案同步顯示：${claimLabel(type)}` : `目前情境：${claimLabel(type)}`}</p><div class="actions"><a class="button subtle" href="#/plans/${encodeURIComponent(id)}/diseases">查看保障疾病種類</a>${brochureActionMarkup(id)}</div></article>`;
 }
 function sharedPayoutEffectCard(visiblePlans, age, diagnosisAge) {
   if (!visiblePlans.length) return '';
@@ -327,7 +341,7 @@ function bindPlanInputs() {
   document.querySelectorAll('[data-quote-key]').forEach(input => input.addEventListener('change', () => { const key = input.dataset.quoteKey; frontstage()[key] = key === 'payTerm' ? Number(input.value) || null : input.value; persistUser(); actualPlansPage(); }));
   document.querySelector('#quote-vitality')?.addEventListener('change', e => { frontstage().vitality = e.target.value === 'yes'; persistUser(); actualPlansPage(); });
   document.querySelector('#plan-age')?.addEventListener('change', event => { const value = parseIssueAge(event.target.value); frontstage().age = value; frontstage().claimDemo = {}; persistUser(); actualPlansPage(); });
-  document.querySelectorAll('[data-diagnosis-age]').forEach(input => input.addEventListener('input', event => {
+  document.querySelectorAll('[data-diagnosis-age]').forEach(input => input.addEventListener('change', event => {
     const value = Math.max(0, Math.trunc(Number(event.target.value) || 0));
     const inputId = event.target.id;
     frontstage().diagnosisAge = value || null;
@@ -381,7 +395,7 @@ function quoteSettings() {
     (routedPlans().some(p => planKey(p) === 'OYS2') ? select('payTerm','愛伴航2供款期',[[10,'10年'],[18,'18年'],[25,'25年']]) : '') +
     `<div class="field"><label for="quote-vitality">AIA Vitality</label><select id="quote-vitality"><option value="no" ${!f.vitality ? 'selected' : ''}>未參加</option><option value="yes" ${f.vitality ? 'selected' : ''}>參加</option></select></div>`;
 }
-function actualPlansPage() { const s = supportSummary(); const age = savedAge(); const diagnosisAge = savedDiagnosisAge(); const visiblePlans = routedPlans(); const routeMode = flow().protectionStyle; const heading = routeMode === 'single' ? '一次性保障方案' : routeMode === 'continuing' ? '持續／多次保障方案' : '直接比較兩種危疾保障'; const planCards = visiblePlans.map(plan => `<div class="plan-input-wrap"><div class="field card-field"><label for="sum-${escapeHtml(planKey(plan))}">${escapeHtml(planName(plan))}基本保額（HK$）</label><input id="sum-${escapeHtml(planKey(plan))}" data-plan-sum="${escapeHtml(planKey(plan))}" data-money-input="${escapeHtml(planKey(plan))}" type="text" min="1" inputmode="numeric" value="${moneyInputValue(frontstage().sums?.[planKey(plan)])}"></div>${planComparisonCard(plan, age, diagnosisAge, visiblePlans.length > 1)}</div>`); const comparison = renderPlanComparisonLayout({ planCards: planCards.length ? planCards : ['<p class="empty">官方方案資料尚未提供。</p>'], sharedPayoutCard: sharedPayoutEffectCard(visiblePlans, age, diagnosisAge) }); render(`<section class="hero"><h1>${heading}</h1>${planNavigation()}<div class="plan-scenario-inputs"><div class="field"><label for="plan-age">投保年齡</label><input id="plan-age" type="number" min="0" max="100" step="1" inputmode="numeric" value="${age ?? ''}"></div>${quoteSettings()}<div class="field"><label for="diagnosis-age">確診歲數</label><input id="diagnosis-age" data-diagnosis-age type="number" min="1" max="120" step="1" inputmode="numeric" value="${diagnosisAge ?? ''}"></div></div></section>${comparison}`); bindPlanInputs(); }
+function actualPlansPage() { const s = supportSummary(); const age = savedAge(); const diagnosisAge = savedDiagnosisAge(); const visiblePlans = routedPlans(); const routeMode = flow().protectionStyle; const heading = routeMode === 'single' ? '一次性保障方案' : routeMode === 'continuing' ? '持續／多次保障方案' : '直接比較兩種危疾保障'; const planCards = visiblePlans.map(plan => `<div class="plan-input-wrap"><div class="field card-field"><label for="sum-${escapeHtml(planKey(plan))}">${escapeHtml(planName(plan))}基本保額（HK$）</label><input id="sum-${escapeHtml(planKey(plan))}" data-plan-sum="${escapeHtml(planKey(plan))}" data-money-input="${escapeHtml(planKey(plan))}" type="text" min="1" inputmode="numeric" value="${moneyInputValue(frontstage().sums?.[planKey(plan)])}"></div>${planComparisonCard(plan, age, diagnosisAge, visiblePlans.length > 1)}</div>`); const comparison = renderPlanComparisonLayout({ planCards: planCards.length ? planCards : ['<p class="empty">官方方案資料尚未提供。</p>'], sharedPayoutCard: sharedPayoutEffectCard(visiblePlans, age, diagnosisAge) }); render(`<section class="hero"><h1>${heading}</h1>${planNavigation()}<div class="plan-scenario-inputs"><div class="field"><label for="plan-age">投保年齡</label><input id="plan-age" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="手動輸入年齡" value="${age ?? ''}"></div><div class="field"><label for="diagnosis-age">確診年齡</label><input id="diagnosis-age" data-diagnosis-age type="number" min="1" max="120" step="1" inputmode="numeric" placeholder="手動輸入年齡" value="${diagnosisAge ?? ''}"></div></div></section>${comparison}`); bindPlanInputs(); }
 
 function planProtection(id) { const planId = decodeURIComponent(id); const plan = plans().find(item => planKey(item) === planId); if (!plan) return plansPage(); const summary = planProtectionSummary({ plan, benefits: datasets().Benefits, sumAssured: Number(frontstage().sums?.[planId]) || 0, age: savedAge(), diagnosisAge: savedDiagnosisAge() }); const continuing = planKind(plan) !== '一次性保障'; render(`<section class="hero"><span class="eyebrow">Protection</span><h1>${escapeHtml(planName(plan))}</h1><p class="support">${escapeHtml(planKind(plan))} · 先看賠償後的保障狀態，再查看詳細內容。</p>${protectionRows(summary)}<div class="actions"><a class="button secondary" href="#/plans">返回方案</a><a class="button subtle" href="#/plans/${encodeURIComponent(planId)}/diseases">查看保障疾病種類</a>${brochureActionMarkup(planId)}<a class="button primary" href="#/plans/${encodeURIComponent(planId)}/claim">查看保障效果</a></div></section><section class="grid"><article class="card"><h2>${continuing ? '多次保障' : '一次性保障'}</h2><p>${continuing ? '首次合資格嚴重疾病獲得賠償後，可按產品條款繼續享有保障。' : '發生合資格嚴重疾病後賠償基本保障額；完成100%賠償後合約完結。'}</p>${continuing ? premiumWaiverCopy(summary) : ''}</article><article class="card"><h2>保費</h2><p class="verify">保費金額需以官方費率及已核實計算次序為準。</p><a class="button secondary" href="#/premiums">查看方案保費</a></article></section>`); }
 function resourceMarkup(resource) { const ref = resource.resourceReference || firebaseResourceUrl(resource); const title = resource.title || resource.content_type || '疾病保障資源'; const type = resourceKind(resource); const image = /^image\//i.test(type) ? `<img class="resource-preview" loading="lazy" src="${escapeHtml(ref)}" alt="${escapeHtml(title)}">` : ''; const contentType = String(resource.content_type || '').toLowerCase(); const action = contentType === 'brochure' ? '查看產品小冊子' : contentType === 'claim_example' || contentType === 'claim_case' ? '查看案例' : type === 'pdf' ? '開啟 PDF' : /^image\//i.test(type) ? '查看圖片' : '開啟資源'; return `<article class="card resource-card"><h3>${escapeHtml(title)}</h3><p class="muted">${escapeHtml(resource.short_text || '')}</p>${image}<a class="button secondary" href="${escapeHtml(ref)}" target="_blank" rel="noopener">${action}</a></article>`; }
@@ -457,13 +471,10 @@ function claimPage() {
 function premiumMoney(value) { return Number(value).toLocaleString('en-HK', { maximumFractionDigits: 0 }); }
 function premiumPage() {
   if (setStatus.kind === 'offline-shell') { status.className = 'status'; setStatus.kind = ''; }
-  const age = savedAge(); const gender = frontstage().gender === 'F' ? 'F' : 'M'; const smoker = frontstage().smoker === 'smoker' ? 'smoker' : 'non-smoker';
-  const term = [10,18,25].includes(Number(frontstage().payTerm)) ? Number(frontstage().payTerm) : 18;
+  const { age, gender, smoker, term } = currentQuoteInputs();
   const mode = frontstage().premiumPaymentMode === 'monthly' ? 'monthly' : 'annual';
   const cards = routedPlans().map(plan => { const id = planKey(plan); const sum = Number(frontstage().sums?.[id]) || 0;
-    const evidence = premiumEvidence(state.official?.premium, plan, gender, age, smoker, term, sum);
-    const health = planProtectionSummary({ plan, benefits: datasets().Benefits, sumAssured: sum, age }).health;
-    const quote = premiumQuote(evidence, health, healthProgramParticipating());
+    const { evidence, health, quote } = currentPlanQuote(plan);
     let benefit = '';
     if (healthProgramParticipating() && health?.status === 'VERIFIED' && quote.status === 'AVAILABLE') {
       if (id === 'SCE' && health.effectType === 'premium_multiplier') benefit = `<small>原基準年繳保費 HK$${premiumMoney(evidence.annualPremium)}</small><small>Vitality 保費 ${Number((health.premiumMultiplier * 10).toFixed(2))} 折${Number(health.row?.annual_fee) > 0 ? `；會費另計 HK$${money(health.row.annual_fee)}／年` : ''}</small>`;
@@ -485,10 +496,8 @@ function presentationData() {
     label, items:selected.filter(v => options.includes(v)).map(v => ({index:journeyPhotoIndex(page,options.indexOf(v)), text:journeyCardText(records,page,options.indexOf(v),v)}))
   }));
   const plansShown = routedPlans().filter(p => Number(f.sums?.[planKey(p)]) > 0).map(plan => {
-    const id = planKey(plan), sum = Number(f.sums[id]), term = id === 'OYS2' ? Number(f.payTerm) : null;
-    const evidence = premiumEvidence(state.official?.premium,plan,f.gender,savedAge(),f.smoker,term,sum);
-    const health = healthProgramEffect(datasets().Health_Program,id,healthProgramParticipating(),sum);
-    const quote = premiumQuote(evidence,health,healthProgramParticipating());
+    const id = planKey(plan), sum = Number(f.sums[id]), term = id === 'OYS2' ? currentQuoteInputs().term : null;
+    const { quote } = currentPlanQuote(plan);
     const summary = planProtectionSummary({plan,benefits:datasets().Benefits,sumAssured:sum,age:savedAge()});
     const payout = claimOutcome(summary,'major');
     return {id,name:planName(plan),sum,term,quote,payout: payout.status === 'VERIFIED' ? payout.amount : null};
@@ -521,13 +530,13 @@ function posterPage() {
     blob = result; url = URL.createObjectURL(blob);
     const image = document.createElement('img'); image.src = url; image.alt = '個人危疾保障建議 PNG 預覽'; image.className = 'poster-preview-image';
     document.querySelector('#poster-preview')?.replaceChildren(image);
-    const complete = Boolean(data.result && data.plans.length && data.plans.every(p => p.quote.status === 'AVAILABLE' && Number.isFinite(p.payout)));
+    const complete = Boolean(data.result && data.groups.some(group => group.items.length));
     save.disabled = share.disabled = !complete;
-    if (!complete) { const note = document.createElement('p'); note.textContent = '請先完成情境資料、方案保額及可核實保費，才可儲存或分享。'; document.querySelector('#poster-preview')?.prepend(note); }
+    if (!complete) { const note = document.createElement('p'); note.textContent = '請先完成情境選擇、期望月數及財務資料，才可儲存或分享。'; document.querySelector('#poster-preview')?.prepend(note); }
   }).catch(() => { const preview = document.querySelector('#poster-preview'); if (preview) preview.textContent = '圖片未能製作，請重新開啟預覽。'; });
   save.addEventListener('click', () => { if (!blob) return; const a = document.createElement('a'); a.href = url; a.download = 'AVA-個人危疾保障建議.png'; a.click(); });
   share.addEventListener('click', async () => { if (!blob) return; const file = new File([blob],'AVA-個人危疾保障建議.png',{type:'image/png'});
-    if (!navigator.canShare?.({files:[file]})) return setStatus('此裝置未支援分享圖片，請先儲存 PNG。');
+    if (!navigator.share || !navigator.canShare?.({files:[file]})) return setStatus('此瀏覽器未支援直接分享圖片，請按「儲存 PNG」後分享。');
     try { await navigator.share({files:[file],title:'個人危疾保障建議'}); } catch (error) { if (error.name !== 'AbortError') setStatus('分享未能完成，請先儲存 PNG。',true); }
   });
 }

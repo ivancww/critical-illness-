@@ -1,7 +1,7 @@
 // Keep this name stable. Service-worker script updates discover a new
 // deployment; releases must not depend on a manually edited cache version.
 const CACHE = 'ava-ci-shell';
-const RELEASE = '0.6.23';
+const RELEASE = '0.6.24';
 // Unchanged dependencies keep their existing immutable URLs.
 const ASSET_RELEASE = '0.6.19';
 const LEGACY_CACHE_PREFIX = 'ava-ci-shell-';

@@ -12,6 +12,9 @@ const assert = require('node:assert/strict');
    const check = async () => {
     const size=await page.evaluate(()=>({height:document.documentElement.scrollHeight,width:document.documentElement.scrollWidth,viewport:innerHeight,vw:innerWidth}));
     assert.ok(size.width<=size.vw+1,JSON.stringify(size));
+    if (width>650 && size.height>size.viewport+1) {
+      console.log('Layout diagnostics',await page.evaluate(()=>[...document.querySelectorAll('.journey-screen, .journey-content, .journey-content h1, .recovery-grid, .recovery-card, .recovery-photo, .page-control, .journey-screen .actions')].map(el=>({class:el.className, height:Math.round(el.getBoundingClientRect().height),width:Math.round(el.getBoundingClientRect().width),aspect:getComputedStyle(el).aspectRatio, minHeight:getComputedStyle(el).minHeight}))));
+    }
     if(width>650) assert.ok(size.height<=size.viewport+1,JSON.stringify(size));
    };
    for (let step=0;step<2;step++) {
