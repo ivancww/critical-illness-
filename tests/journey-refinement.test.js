@@ -18,21 +18,37 @@ const adjustment = [
  ['250,000–499,999',-0.6,-0.45,-0.45],
  ['500,000或以上',-0.85,-0.65,-0.65]
 ];
-test('GAS reads official adjustment units and preserves unavailable bands',()=>{
+test('GAS maps explicit 不適用 to normal OYS2 premiums, retaining invalid cells as unavailable',()=>{
  const source=fs.readFileSync('gas/Code.gs','utf8');
  const context=vm.createContext({book_:()=>({getSheetByName:()=>({getDataRange:()=>({getValues:()=>adjustment})})})});
  vm.runInContext(source,context);
  // The source defines book_ itself. Replace the sheet accessor for this isolated read.
  vm.runInContext('book_ = () => ({getSheetByName: () => ({getDataRange: () => ({getValues: () => fixture})})})',Object.assign(context,{fixture:adjustment}));
  const a=JSON.parse(JSON.stringify(context.readOys2Adjustment_()));
- assert.equal(a.rows[2].pay25,null);
+ assert.deepEqual([a.rows[2].pay10,a.rows[2].pay18,a.rows[2].pay25],[0,0,0]);
+ assert.equal(a.rows[0].pay10,2);
+ assert.equal(a.rows[3].pay25,-0.2);
  const matrix=(sex,rates)=>[[`OYS2 Premium Rate Table (Per hk$7800) - ${sex}`],['Age','10-Year Pay','','18-Year Pay','','25-Year Pay',''],['','Non-Smoker','Smoker','Non-Smoker','Smoker','Non-Smoker','Smoker'],[40,...rates]];
  const p=normalizePremiumData({OYS2_ADJUSTMENT:a,OYS2_MALE:matrix('Male',[578.994,758.316,351,465.27,282.204,369.408]),OYS2_FEMALE:matrix('Female',[593.502,799.032,362.7,485.706,288.444,379.158])});
- for(const sex of ['M','F']) for(const term of [10,18,25]) {
-  const missing=premiumEvidence(p,{plan_id:'OYS2',rate_basis:7800},sex,40,'non-smoker',term,500000);
-  assert.equal(missing.status,'VERIFY_REQUIRED'); assert.match(missing.reason,/不適用/);
-  assert.equal(premiumEvidence(p,{plan_id:'OYS2',rate_basis:7800},sex,40,'non-smoker',term,780000).status,'AVAILABLE');
+ const plan={plan_id:'OYS2',rate_basis:7800};
+ const rates={M:[578.994,758.316,351,465.27,282.204,369.408],F:[593.502,799.032,362.7,485.706,288.444,379.158]};
+ for(const sex of ['M','F']) for(const [i,term] of [10,18,25].entries()) for(const [j,smoker] of ['non-smoker','smoker'].entries()) {
+  const quote=premiumEvidence(p,plan,sex,40,smoker,term,500000);
+  assert.equal(quote.status,'AVAILABLE');
+  assert.equal(quote.annualPremium,500000/7800*rates[sex][i*2+j]);
+  const discounted=premiumEvidence(p,plan,sex,40,smoker,term,780000);
+  assert.equal(discounted.status,'AVAILABLE');
+  assert.ok(discounted.annualPremium < 780000/7800*rates[sex][i*2+j]);
  }
+ const invalid=adjustment.map(row=>row.slice());
+ invalid[3][1]=''; invalid[3][2]='未知'; invalid[3][3]=' 不適用 ';
+ context.fixture=invalid;
+ const invalidTable=JSON.parse(JSON.stringify(context.readOys2Adjustment_()));
+ assert.deepEqual([invalidTable.rows[2].pay10,invalidTable.rows[2].pay18,invalidTable.rows[2].pay25],[null,null,0]);
+ const invalidPremium={...p,OYS2_ADJUSTMENT:invalidTable};
+ assert.equal(premiumEvidence(invalidPremium,plan,'M',40,'non-smoker',10,500000).status,'VERIFY_REQUIRED');
+ assert.equal(premiumEvidence(invalidPremium,plan,'M',40,'non-smoker',18,500000).status,'VERIFY_REQUIRED');
+ assert.equal(premiumEvidence(invalidPremium,plan,'M',40,'non-smoker',25,500000).status,'AVAILABLE');
 });
 test('journey gap and support are bounded for zero and excess coverage',()=>{
  const r=journeyComparison({income:30000,savings:500000,protection:0,months:36});

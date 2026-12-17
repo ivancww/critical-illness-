@@ -240,7 +240,8 @@ function readStructured_() {
   return data;
 }
 
-// Read the official adjustment table. Non-numeric cells remain unavailable.
+// Owner confirmed: explicit 不適用 means normal premium (zero adjustment).
+// Blank or other invalid cells remain unavailable.
 function readOys2Adjustment_() {
   const sheet = book_().getSheetByName('OYS2_Sum_Assured_Adjustment');
   if (!sheet) return null;
@@ -255,7 +256,10 @@ function readOys2Adjustment_() {
     const label = String(values[i+1][0]).replace(/,/g,'').trim();
     const expected = i === 6 ? '500000或以上' : String(min)+'–'+String(edges[i+1]-1);
     if (label !== expected) throw new Error('Unexpected OYS2 adjustment band');
-    const rate = function(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null; };
+    const rate = function(v) {
+      if (typeof v === 'string' && v.trim() === '不適用') return 0;
+      return typeof v === 'number' && Number.isFinite(v) ? v : null;
+    };
     return {minUsd:min,maxUsd:edges[i+1] || null,pay10:rate(values[i+1][1]),pay18:rate(values[i+1][2]),pay25:rate(values[i+1][3])};
   });
   return {status:'AVAILABLE',adjustmentCurrency:'USD',baseRateCurrency:'HKD',hkdPerUsd:7.8,rateBasisHkd:7800,bandMaxExclusive:true,rows:rows};
