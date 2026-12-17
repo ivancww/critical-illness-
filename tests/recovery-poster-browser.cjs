@@ -36,6 +36,22 @@ const fs = require('node:fs');
       fs.mkdirSync('test-screenshots',{recursive:true});
       await page.screenshot({path:`test-screenshots/recovery-poster-${name}.png`,fullPage:true});
       console.log(`${name}: PNG save and mocked native share passed`);
+      if (name === 'mobile') {
+        const partial = await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
+        await partial.addInitScript(({cache,user}) => {
+          localStorage.setItem('AVA_CI_OFFICIAL_CACHE_V2',JSON.stringify({...cache,premium:{}}));
+          localStorage.setItem('AVA_CI_USER_STATE_V1',JSON.stringify({...user,frontstage:{...user.frontstage,sums:{}}}));
+          Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+          Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.__sharedFile = data.files[0].type;}});
+        },{cache,user});
+        await partial.route('https://script.google.com/**',r=>r.abort());
+        await partial.goto('http://127.0.0.1:8765/');
+        await partial.evaluate(()=>location.hash='#/poster');
+        await partial.waitForFunction(()=>document.querySelector('#poster-share') && !document.querySelector('#poster-share').disabled);
+        await partial.locator('#poster-share').click();
+        await partial.waitForFunction(()=>window.__sharedFile === 'image/png');
+        await partial.close();
+      }
       await page.close();
     }
   } finally {await browser.close();}

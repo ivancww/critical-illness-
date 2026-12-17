@@ -48,7 +48,7 @@ export async function createCriticalPoster(data) {
   for (const group of groups) {
     const cols = group.items.length === 1 ? 1 : 2;
     const gap=12, cardW=(648-gap*(cols-1))/cols;
-    const imgW=Math.min(cardW-20,cols === 1 ? 280 : 240), imgH=imgW*0.63;
+    const imgW=Math.min(cardW-20,cols === 1 ? 400 : 300), imgH=imgW;
     const cards = group.items.map(item => ({...item, lines:wrap(item.text,cardW-24,17,600)}));
     const rowHeights = [];
     for (let i=0;i<cards.length;i+=cols) rowHeights.push(imgH+24+Math.max(...cards.slice(i,i+cols).map(v=>v.lines.length))*24);
@@ -63,8 +63,7 @@ export async function createCriticalPoster(data) {
       const top=ryFor(row);
       ops.push(ctx => {
         const sw=sprite.naturalWidth/4, sh=sprite.naturalHeight/3;
-        const cropH=sw*0.63;
-        ctx.drawImage(sprite,(item.index%4)*sw,Math.floor(item.index/4)*sh+(sh-cropH)/2,sw,cropH,ix,top,imgW,imgH);
+        ctx.drawImage(sprite,(item.index%4)*sw,Math.floor(item.index/4)*sh,sw,sh,ix,top,imgW,imgH);
       });
       function ryFor(rowIndex) { return y+42+rowHeights.slice(0,rowIndex).reduce((a,b)=>a+b,0)+rowIndex*gap; }
       item.lines.forEach((line,j)=>text(line,x+8,top+imgH+21+j*24,17,ink,600));

@@ -66,6 +66,11 @@ test('actual premium route renders figures from customer state and keeps total p
   assert.match(main.innerHTML,/HK\$180/);
   handlers['#premium-vitality:change']({target:{value:'no'}});
   assert.match(main.innerHTML,/HK\$200/);
+  app.state.user.frontstage.recoveryJourney = { concerns:['每月收入中斷'], expectations:[], outcomes:[], targetMonths:12, monthlyIncome:10000, availableSavings:0, confirmedInputs:{income:true,savings:true,protection:true} };
+  app.state.user.flow.existingProtection = 0;
+  globalThis.location.hash='#/presentation'; handlers.hashchange();
+  assert.match(main.innerHTML,/年繳保費 <strong>HK\$200<\/strong>/);
+  assert.doesNotMatch(main.innerHTML,/年繳保費 <strong>方案或投保資料未提供/);
   globalThis.location.hash='#/plan-comparison'; handlers.hashchange();
   assert.equal((main.innerHTML.match(/data-plan-card=/g) || []).length,2);
   assert.doesNotMatch(main.innerHTML,/premium-summary|年繳保費|原年繳保費|id="health-program"/);
@@ -73,7 +78,7 @@ test('actual premium route renders figures from customer state and keeps total p
   handlers['#plan-age:change']({target:{value:'41'}});
   assert.equal(app.state.user.frontstage.age,41);
   handlers['#plan-age:change']({target:{value:'40'}});
-  handlers['diagnosis:input']({target:{value:'40',id:'diagnosis-age-OYS2'}});
+  handlers['diagnosis:change']({target:{value:'40',id:'diagnosis-age-OYS2'}});
   assert.equal(app.state.user.frontstage.diagnosisAge,40);
   globalThis.location.hash='#/premiums'; handlers.hashchange();
   assert.match(main.innerHTML,/HK\$0（確診豁免保費）/);
