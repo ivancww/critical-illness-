@@ -1,7 +1,7 @@
 import { journeyComparison } from './domain/journey-comparison.js?v=0.6.22';
 import { installReleaseNotice } from './release-notice.js?v=0.6.22';
 import { calculateRecoverySupport } from './domain/recovery-support.js?v=0.6.19';
-import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles, recoveryConfiguredText, recoveryCardOrder, recoverySpriteIndex, recoveryPageOrder, recoveryExitRoute } from './domain/recovery-journey.js?v=0.6.22';
+import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles, recoveryConfiguredText, recoveryCardOrder, recoverySpriteIndex, recoveryPageOrder, recoveryExitRoute, journeyCardText, journeyCardOrder, journeyPhotoIndex } from './domain/recovery-journey.js?v=0.6.22';
 import { createDraft, createIntro, draftChanged, savePagesVerified, saveScenario } from './user-edit.js?v=0.6.19';
 import { CI_APP_ID, GAS_DATA_API_URL, exchangeAdminLaunch, loadOfficialData, refreshOfficialData, premiumMatrixHasExpectedHeaders, normalizeStructuredData, validateOfficialData, writeOfficialData } from './data/data-api.js?v=0.6.19';
 import { createUserBackup, loadOfficialCache, loadUserState, normalizeUserState, restoreUserBackup, saveOfficialCache, saveUserMediaReference, saveUserState } from './data/storage.js?v=0.6.19';
@@ -16,7 +16,7 @@ import { premiumQuote, renderPremiumFigures, calculatePremiumSchedule, renderPre
 import { renderBrochureAction, renderPlanComparisonLayout } from './domain/frontstage-render.js?v=0.6.19';
 import { resolveAvaReturnContext } from './integration/return-context.js?v=0.6.19';
 import { uploadOfficialMedia, validateMediaFile } from './integration/firebase-media.js?v=0.6.19';
-import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.19';
+import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.22';
 import { APP_VERSION } from './version.js?v=0.6.22';
 
 const main = document.querySelector('#main-content');
@@ -140,28 +140,29 @@ function recoveryPage() {
   if (step > 3 && !['income','savings','protection'].every(k => j.confirmedInputs[k])) step = j.v2Step = 3;
   const defaultTitles = ['假如需要停低工作休養，你最擔心甚麼？','如果需要休養，你希望自己可以怎樣生活？','為了維持期望的生活和休養安排，希望儲備或保障支持多久？','現有財務資料','現有的儲備和保障，可以支持你走多遠？','如果可以為自己建立一份保障，對你會帶來哪些意義？'];
   const titles = defaultTitles.map((fallback, index) => recoveryConfiguredText(records, `CI_JOURNEY_V2_P0${index + 1}_TITLE`, fallback));
+  const copy = (page, key, fallback) => escapeHtml(recoveryConfiguredText(records, `CI_JOURNEY_V2_${page}_${key}`, fallback));
   const photo = index => `<span class="recovery-photo" style="background-position:${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 50}%" aria-hidden="true"></span>`;
-  const cards = (items, kind, page) => `<div class="recovery-grid">${recoveryCardOrder(records,page).map(i => `<button type="button" class="choice recovery-card" data-recovery-choice="${kind}" data-value="${escapeHtml(items[i])}" aria-pressed="${j[kind].includes(items[i])}">${photo(recoverySpriteIndex(records,page,i))}<span>${escapeHtml(recoveryConfiguredText(records, `CI_JOURNEY_${page}_CARD${i+1}`,items[i]))}</span></button>`).join('')}</div>`;
+  const cards = (items, kind, page) => `<div class="recovery-grid">${journeyCardOrder(records,page).map(i => `<button type="button" class="choice recovery-card" data-recovery-choice="${kind}" data-value="${escapeHtml(items[i])}" aria-pressed="${j[kind].includes(items[i])}">${photo(journeyPhotoIndex(page,i))}<span>${escapeHtml(journeyCardText(records,page,i,items[i]))}</span></button>`).join('')}</div>`;
   let body = '';
   if (step === 0) body = cards(concerns,'concerns','P01');
   if (step === 1) body = cards(expectations,'expectations','P02');
   if (step === 2) {
-    const selected = [...j.concerns.map(v => ({index:recoverySpriteIndex(records,'P01',concerns.indexOf(v)),label:recoveryConfiguredText(records, `CI_JOURNEY_P01_CARD${concerns.indexOf(v)+1}`,v)})), ...j.expectations.map(v => ({index:recoverySpriteIndex(records,'P02',expectations.indexOf(v)),label:recoveryConfiguredText(records, `CI_JOURNEY_P02_CARD${expectations.indexOf(v)+1}`,v)}))];
+    const selected = [...j.concerns.map(v => ({index:journeyPhotoIndex('P01',concerns.indexOf(v)),label:journeyCardText(records,'P01',concerns.indexOf(v),v)})), ...j.expectations.map(v => ({index:journeyPhotoIndex('P02',expectations.indexOf(v)),label:journeyCardText(records,'P02',expectations.indexOf(v),v)}))];
     const thumbs = selected.map(item => `<div class="journey-thumb">${photo(item.index)}<span>${escapeHtml(item.label)}</span></div>`).join('');
-    body = `<div class="journey-recap" style="--thumb-count:${Math.max(1,selected.length)}">${thumbs}</div><div class="time-options">${[[6,'6個月'],[12,'1年'],[18,'18個月'],[24,'2年'],[36,'3年']].map(([n,label]) => `<button class="choice" data-recovery-months="${n}" aria-pressed="${!j.manualMonths && j.targetMonths === n}">${label}</button>`).join('')}<button class="choice" data-recovery-manual aria-pressed="${!!j.manualMonths}">手動輸入</button></div>${j.manualMonths ? `<div class="field"><label for="recovery-custom">月數</label><input id="recovery-custom" type="number" min="1" max="1200" step="1" inputmode="numeric" value="${Number.isInteger(j.targetMonths) ? j.targetMonths : ''}"></div>` : ''}`;
+    body = `<div class="journey-recap" style="--thumb-count:${Math.max(1,selected.length)}">${thumbs}</div><div class="time-options">${[[6,'6個月'],[12,'1年'],[18,'18個月'],[24,'2年'],[36,'3年']].map(([n,label]) => `<button class="choice" data-recovery-months="${n}" aria-pressed="${!j.manualMonths && j.targetMonths === n}">${label}</button>`).join('')}<button class="choice" data-recovery-manual aria-pressed="${!!j.manualMonths}">${copy('P03','MANUAL','手動輸入')}</button></div>${j.manualMonths ? `<div class="field"><label for="recovery-custom">${copy('P03','MONTHS','月數')}</label><input id="recovery-custom" type="number" min="1" max="1200" step="1" inputmode="numeric" value="${Number.isInteger(j.targetMonths) ? j.targetMonths : ''}"></div>` : ''}`;
   }
   if (step === 3) {
     const fields = [['income','每月收入',j.monthlyIncome],['savings','現有儲備',j.availableSavings],['protection','現有危疾保額',flow().existingProtection]];
-    body = `<div class="grid journey-finances">${fields.map(([id,label,value]) => `<div class="field"><label for="recovery-${id}">${label}（HK$）</label><input id="recovery-${id}" data-recovery-money="${id}" type="text" inputmode="numeric" value="${j.confirmedInputs[id] ? money(value) : ''}" placeholder="沒有請填 0"></div>`).join('')}</div>`;
+    body = `<div class="grid journey-finances">${fields.map(([id,label,value]) => `<div class="field"><label for="recovery-${id}">${copy('P04',id.toUpperCase(),label)}（HK$）</label><input id="recovery-${id}" data-recovery-money="${id}" type="text" inputmode="numeric" value="${j.confirmedInputs[id] ? money(value) : ''}" placeholder="沒有請填 0"></div>`).join('')}</div>`;
   }
   if (step === 4) {
     const result = journeyComparison({income:j.monthlyIncome,savings:j.availableSavings,protection:flow().existingProtection,months:j.targetMonths});
     const pct = result.required ? Math.min(100, result.conditionalTotal / result.required * 100) : 100;
     const monthsText = n => n === null ? '未能估算' : `${n.toFixed(1)} 個月`;
     const gapMonths = result.conditionalMonths === null ? null : Math.max(0,j.targetMonths-result.conditionalMonths);
-    body = `<div class="journey-result"><div class="journey-metrics"><div>期望維持<strong>${j.targetMonths} 個月</strong></div><div>所需總金額<strong>HK$${money(result.required)}</strong></div><div>現有儲備及危疾保障合計<strong>HK$${money(result.conditionalTotal)}</strong></div><div>不足金額<strong>HK$${money(result.gap)}</strong></div></div><div class="journey-bar" role="img" aria-label="現有安排佔所需金額 ${pct.toFixed(1)}%"><span style="width:${pct}%"></span></div><div class="journey-metrics"><div>現有安排可支持<strong>${monthsText(result.conditionalMonths)}</strong></div><div>距離期望尚欠<strong>${monthsText(gapMonths)}</strong></div></div><details><summary>計算條件</summary><p>以每月收入估算生活需要。危疾保障須符合條款並成功索償。</p></details></div><p class="journey-highlight">你願意用辛苦累積的儲備，應付患病期間的生活開支嗎？</p>`;
+    body = `<div class="journey-result"><div class="journey-metrics"><div>${copy('P05','TARGET','期望維持')}<strong>${j.targetMonths} 個月</strong></div><div>${copy('P05','REQUIRED','所需總金額')}<strong>HK$${money(result.required)}</strong></div><div>${copy('P05','COMBINED','現有儲備及危疾保障合計')}<strong>HK$${money(result.conditionalTotal)}</strong></div><div>${copy('P05','GAP','不足金額')}<strong>HK$${money(result.gap)}</strong></div></div><div class="journey-bar" role="img" aria-label="現有安排佔所需金額 ${pct.toFixed(1)}%"><span style="width:${pct}%"></span></div><div class="journey-metrics"><div>${copy('P05','SUPPORT_MONTHS','現有安排可支持')}<strong>${monthsText(result.conditionalMonths)}</strong></div><div>${copy('P05','GAP_MONTHS','距離期望尚欠')}<strong>${monthsText(gapMonths)}</strong></div></div><details><summary>計算條件</summary><p>以每月收入估算生活需要。危疾保障須符合條款並成功索償。</p></details></div><p class="journey-highlight">${copy('P05','QUESTION','你願意用辛苦累積的儲備，應付患病期間的生活開支嗎？')}</p>`;
   }
-  if (step === 5) body = `<div class="recovery-grid">${prioritizedOutcomes(j.concerns,j.expectations,recoveryCardOrder(records,'P05')).map(label => `<article class="card recovery-outcome">${photo(recoverySpriteIndex(records,'P05',outcomes.indexOf(label)))}<h2>${escapeHtml(recoveryConfiguredText(records, `CI_JOURNEY_P05_CARD${outcomes.indexOf(label)+1}`,label))}</h2></article>`).join('')}</div>`;
+  if (step === 5) body = `<div class="recovery-grid">${prioritizedOutcomes(j.concerns,j.expectations,journeyCardOrder(records,'P06')).map(label => `<article class="card recovery-outcome">${photo(journeyPhotoIndex('P06',outcomes.indexOf(label)))}<h2>${escapeHtml(journeyCardText(records,'P06',outcomes.indexOf(label),label))}</h2></article>`).join('')}</div>`;
   render(`<section class="journey-screen journey-step-${step+1}"><div class="page-control"><button class="secondary" id="recovery-back">← 返回</button><span class="eyebrow">${String(step+1).padStart(2,'0')} / 06</span></div><div class="journey-content"><h1>${escapeHtml(titles[step])}</h1>${body}</div><div class="actions actions--end"><button class="primary" id="recovery-next">${step === 5 ? '直接查看方案' : '繼續'}</button></div></section>`);
   document.querySelector('#recovery-back').addEventListener('click', () => { if (!step) { location.hash = '#/'; return; } j.v2Step = step - 1; persistUser(); recoveryPage(); });
   document.querySelector('#recovery-next').addEventListener('click', () => { if (step === 2 && !(Number.isInteger(j.targetMonths) && j.targetMonths > 0 && j.targetMonths <= 1200)) return setStatus('請輸入 1 至 1200 個月的整數。',true); if (step === 3 && !['income','savings','protection'].every(k => j.confirmedInputs[k])) return setStatus('請填寫有效金額（每項最多 1,000,000,000,000）；沒有請填 0。',true); if (step === 5) { location.hash = '#/plans'; return; } j.v2Step = step + 1; persistUser(); recoveryPage(); });
@@ -487,7 +488,7 @@ function posterPage() {
     c.fillStyle = '#173c57'; c.font = 'bold 52px sans-serif'; c.fillText('你的休養保障總結', 75, 110);
     c.font = '30px sans-serif'; c.fillStyle = '#49687a'; c.fillText('以現有安排，規劃安心休養的時間', 75, 165);
     const rows = [
-      ['關注', j.concerns.map(v => recoveryConfiguredText(datasets().Product_Content, `CI_JOURNEY_P01_CARD${concerns.indexOf(v) + 1}`, v)).join('、') || '沒有選擇'], ['期望', j.expectations.map(v => recoveryConfiguredText(datasets().Product_Content, `CI_JOURNEY_P02_CARD${expectations.indexOf(v) + 1}`, v)).join('、') || '沒有選擇'],
+      ['關注', j.concerns.map(v => journeyCardText(datasets().Product_Content,'P01',concerns.indexOf(v),v)).join('、') || '沒有選擇'], ['期望', j.expectations.map(v => journeyCardText(datasets().Product_Content,'P02',expectations.indexOf(v),v)).join('、') || '沒有選擇'],
       ['每月收入作生活費估算（不代表休養收入）', `HK$${money(r.monthlyExpenses)}`],
       ['可動用儲蓄', `HK$${money(r.availableSavings)}`], ['現有危疾保障（須符合索償）', `HK$${money(r.existingProtection)}`],
       ['估算每月生活需要', `HK$${money(r.monthlyShortfall)}`], ['只計儲蓄', r.savingsMonths === null ? '收入為 0，未能估算月份' : `約 ${r.savingsMonths.toFixed(1)} 個月`],
@@ -509,7 +510,7 @@ function posterPage() {
       const labels = wrap(label, 365), values = wrap(value, 650);
       return { labels, values, height: 86 + (Math.max(labels.length, values.length) - 1) * 36 };
     });
-    const posterImages = [...j.concerns.map(v => recoverySpriteIndex(datasets().Product_Content,'P01',concerns.indexOf(v))), ...j.expectations.map(v => recoverySpriteIndex(datasets().Product_Content,'P02',expectations.indexOf(v)))];
+    const posterImages = [...j.concerns.map(v => journeyPhotoIndex('P01',concerns.indexOf(v))), ...j.expectations.map(v => journeyPhotoIndex('P02',expectations.indexOf(v)))];
     const imageArea = posterImages.length ? 180 : 0;
     const footerY = Math.max(1395, 235 + imageArea + layout.reduce((sum, row) => sum + row.height, 0) + 35);
     canvas.height = Math.max(1600, footerY + 205);
@@ -644,7 +645,8 @@ function adminMediaUploadMarkup(record) {
 }
 function adminRecordMarkup(record, dataset = '', index = 0, selected = false) {
   const safe = redactOfficialValue(record);
-  const entries = Object.entries(safe || {}).filter(([, value]) => value !== null && value !== undefined);
+  const isJourney = dataset === 'Product_Content' && /^CI_JOURNEY_/.test(record.content_id);
+  const entries = Object.entries(safe || {}).filter(([key, value]) => value !== null && value !== undefined && (!isJourney || ['content_id','title','sort_order','version'].includes(key)));
   const identity = adminRecordIdentity(dataset, record, index);
   const version = adminRecordVersion(record);
   const editable = editableAdminFields(dataset, record);
@@ -654,7 +656,7 @@ function adminRecordMarkup(record, dataset = '', index = 0, selected = false) {
     : `<div class="admin-field admin-field--readonly"><span>${escapeHtml(adminFieldLabel(key))}<small>（唯讀）</small></span><strong>${escapeHtml(adminValue(value))}</strong></div>`).join('')
     : '<p class="muted">沒有可顯示的官方欄位。</p>';
   const form = editable.length ? `<form class="admin-edit-form" data-admin-form data-admin-dataset="${escapeHtml(dataset)}" data-admin-record="${escapeHtml(identity.id)}"><p class="admin-form-version muted">預期記錄版本：${escapeHtml(version)}</p><div class="admin-editable-fields">${editable.map(key => `<label class="admin-field admin-field--editable"><span>${escapeHtml(adminFieldLabel(key))}</span>${adminControlMarkup(key, record[key])}</label>`).join('')}</div><div class="actions"><button class="primary" type="submit">驗證並儲存官方資料</button><button class="subtle" type="button" data-admin-cancel>取消</button></div></form>` : '<p class="muted admin-readonly-note">此記錄沒有可寫入欄位；資料只作檢視。</p>';
-  const media = dataset === 'Product_Content' ? adminMediaUploadMarkup(record) : '';
+  const media = dataset === 'Product_Content' && !/^CI_JOURNEY_/.test(identity.id) ? adminMediaUploadMarkup(record) : '';
   return `<article class="admin-record" data-admin-record="${escapeHtml(identity.id)}" data-admin-record-index="${index}" data-admin-record-label="${escapeHtml(identity.label)}" data-admin-dataset="${escapeHtml(dataset)}" data-admin-plan-id="${escapeHtml(record.plan_id || '')}" data-admin-content-type="${escapeHtml(record.content_type || '')}"${selected ? '' : ' hidden'}><div class="admin-record-heading"><div><span class="eyebrow">${escapeHtml(identity.id || 'Official record')}</span><h3>${escapeHtml(identity.label)}</h3></div><span class="admin-record-index">第 ${index + 1} 筆</span></div><div class="admin-field-grid">${fields}</div>${form}${media}</article>`;
 }
 function adminReadonlyRecordMarkup(record, dataset, index) {
@@ -804,7 +806,7 @@ function adminPage() {
   const benefits = officialRecords(d, 'Benefits');
   const claimRules = officialRecords(d, 'Claim_Rules');
   const healthProgram = officialRecords(d, 'Health_Program');
-  const content = officialRecords(d, 'Product_Content');
+  const content = officialRecords(d, 'Product_Content').filter(record => !/^CI_JOURNEY_/.test(record.content_id) || /^CI_JOURNEY_V2_P0[1-6]_/.test(record.content_id)).sort((a,b) => { const aj = /^CI_JOURNEY_V2_(P0[1-6])_(.*)$/.exec(a.content_id), bj = /^CI_JOURNEY_V2_(P0[1-6])_(.*)$/.exec(b.content_id); if (!aj || !bj) return Number(!!aj)-Number(!!bj); return aj[1].localeCompare(bj[1]) || Number(aj[2] !== 'TITLE')-Number(bj[2] !== 'TITLE') || Number(a.sort_order)-Number(b.sort_order); });
   const versions = officialRecords(d, 'Settings_Versions');
   const premium = premiumSheetStatus(state.official?.premium || {});
   const resources = resourceStatus(content);

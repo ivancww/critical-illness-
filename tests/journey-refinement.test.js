@@ -61,3 +61,32 @@ test('single mode schedules omit the other plan and preserve photo references',(
  const html=renderPremiumSchedule(schedule); assert.match(html,/簡護/);assert.doesNotMatch(html,/愛伴航2|兩份方案/);
  assert.deepEqual([0,1,2,3].map(i=>recoverySpriteIndex([],'P02',i)),[4,6,7,5]);
 });
+
+test('Chinese Official sheet aliases preserve logical API names and old deployment compatibility',()=>{
+ const source=fs.readFileSync('gas/Code.gs','utf8');
+ const ctx=vm.createContext({});vm.runInContext(source,ctx);
+ const names={Plans:'產品方案',Benefits:'保障項目',Claim_Rules:'理賠規則',Health_Program:'健康計劃',Product_Content:'產品及旅程呈現',Settings_Versions:'設定及版本',OYS2_Sum_Assured_Adjustment:'愛伴航2保額調整'};
+ ctx.sheets=Object.fromEntries(Object.values(names).map(name=>[name,{name}]));
+ vm.runInContext('book_ = () => ({getSheetByName: name => sheets[name] || null})',ctx);
+ for(const [key,name] of Object.entries(names)) assert.equal(ctx.officialSheet_(key).name,name);
+ ctx.sheets={Plans:{name:'Plans'}}; assert.equal(ctx.officialSheet_('Plans').name,'Plans');
+ assert.throws(()=>ctx.validateFields_('Product_Content',{resource_ref:'sprite:3'},'CI_JOURNEY_V2_P01_CARD1'));
+ assert.doesNotThrow(()=>ctx.validateFields_('Product_Content',{title:'新標題',sort_order:2},'CI_JOURNEY_V2_P01_CARD1'));
+});
+test('30 current journey records use fixed photos and valid Admin controls',async()=>{
+ const {journeyCardText,journeyCardOrder,journeyPhotoIndex}=await import('../src/domain/recovery-journey.js');
+ const {adminEditableFields,validateAdminWrite}=await import('../src/admin/official-config.js');
+ const manifest=JSON.parse(fs.readFileSync('gas/journey-content-v2.json','utf8'));
+ const records=manifest.rows.map(r=>Object.fromEntries(manifest.headers.map((h,i)=>[h,r[i]])));
+ assert.equal(records.length,30);assert.equal(new Set(records.map(r=>r.content_id)).size,30);
+ assert.equal(records.filter(r=>r.content_type==='journey_page').length,6);
+ assert.ok(records.every(r=>r.resource_ref==='' && r.resource_type==='none'));
+ const card=records.find(r=>r.content_id==='CI_JOURNEY_V2_P06_CARD1');
+ card.title='已修改';card.sort_order=4;assert.equal(journeyCardText(records,'P06',0,'fallback'),'已修改');
+ assert.equal(journeyCardOrder(records,'P06')[0],1);assert.equal(journeyPhotoIndex('P06',0),8);
+ assert.deepEqual([0,1,2,3].map(i=>journeyPhotoIndex('P02',i)),[4,6,7,5]);
+ assert.deepEqual(adminEditableFields('Product_Content',card),['title','sort_order']);
+ assert.throws(()=>validateAdminWrite({dataset:'Product_Content',recordId:card.content_id,fields:{resource_ref:'sprite:3'},expectedVersion:'1'}));
+ assert.deepEqual(adminEditableFields('Product_Content',records[0]),['title']);
+ assert.deepEqual(adminEditableFields('Product_Content',{content_id:'CI_JOURNEY_P03_EXPENSE',title:'舊'}),[]);
+});
