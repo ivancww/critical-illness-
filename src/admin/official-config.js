@@ -3,7 +3,7 @@ export const ADMIN_SECTION_DEFINITIONS = Object.freeze([
   ['Benefits', 'Benefits', '保障項目'],
   ['Claim Rules', 'Claim_Rules', '理賠規則'],
   ['Health Program', 'Health_Program', '健康計劃'],
-  ['Product Content', 'Product_Content', '產品及旅程呈現'],
+  ['Product Content', 'Product_Content', '產品內容'],
   ['Premium Data', 'premium', '保費資料'],
   ['Data Sources', 'sources', '資料來源'],
   ['Versions / Status', 'Settings_Versions', '版本／狀態']
@@ -17,7 +17,7 @@ export const ADMIN_SECTION_META = Object.freeze({
   Benefits: Object.freeze({ id: 'benefits', label: '保障項目', description: '管理已授權的保障顯示欄位；不改動保障計算邏輯。', editable: true }),
   Claim_Rules: Object.freeze({ id: 'claim-rules', label: '理賠規則', description: '管理官方理賠規則資料；不建立第二套計算引擎。', editable: true }),
   Health_Program: Object.freeze({ id: 'health-program', label: '健康計劃', description: '管理健康計劃內容及已授權的作用欄位。', editable: true }),
-  Product_Content: Object.freeze({ id: 'product-content', label: '產品及旅程呈現', description: '管理產品資料及目前六頁旅程；內置情境圖片不透過 Sheet 編輯。', editable: true }),
+  Product_Content: Object.freeze({ id: 'product-content', label: '產品內容', description: '管理產品資料及目前六頁旅程；內置情境圖片不透過 Sheet 編輯。', editable: true }),
   premium: Object.freeze({ id: 'premium-data', label: '保費資料', description: '保費矩陣只作檢視；不推算、不四捨五入、不修改。', editable: false }),
   sources: Object.freeze({ id: 'data-sources', label: '資料來源', description: '查看實際 Official data 來源狀態；不暴露憑證或寫入控制。', editable: false }),
   Settings_Versions: Object.freeze({ id: 'versions-status', label: '版本／狀態', description: '查看資料集版本；只可按既有 allowlist 管理版本設定。', editable: true })
