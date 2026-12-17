@@ -18,6 +18,7 @@ const fs = require('node:fs');
       await page.route('https://script.google.com/**',r=>r.abort());
       await page.goto('http://127.0.0.1:8765/'); await page.evaluate(() => location.hash = '#/poster');
       await page.waitForSelector('#poster-save');
+      await page.waitForFunction(()=>!document.querySelector('#poster-save').disabled, null, {timeout:15000});
       assert.equal(await page.locator('#poster-save').isEnabled(),true,'synthetic verified quote is ready');
       const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#poster-save').click()]);
       const bytes = fs.readFileSync(await download.path());
