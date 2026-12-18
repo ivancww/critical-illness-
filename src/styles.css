@@ -487,3 +487,39 @@ textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 .plan-scenario-inputs #plan-age::-webkit-outer-spin-button,
 .plan-scenario-inputs #diagnosis-age::-webkit-inner-spin-button,
 .plan-scenario-inputs #diagnosis-age::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+
+/* Use the available width for complete source photographs on tablets.
+   Landscape has one row of four so the images can grow without vertical scrolling. */
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  .page:has(.journey-screen) {
+    width:min(1440px, 100%);
+    padding-inline:clamp(16px, 2.5vw, 36px);
+  }
+  .journey-screen:is(.journey-step-1, .journey-step-2, .journey-step-6) .recovery-grid {
+    width:100%;
+    max-width:none;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:clamp(10px, 1.5vw, 22px);
+  }
+  .journey-screen:is(.journey-step-1, .journey-step-2, .journey-step-6) .recovery-card {
+    padding:clamp(6px, 0.8vw, 12px);
+    gap:8px;
+  }
+  .journey-screen:is(.journey-step-1, .journey-step-2, .journey-step-6) .recovery-card .recovery-photo {
+    width:100%;
+    max-width:none;
+    aspect-ratio:1;
+    background-size:400% 300%;
+  }
+}
+
+/* In portrait, use the page width while keeping both rows within the viewport. */
+@media (min-width: 651px) and (max-aspect-ratio: 119/100) {
+  .journey-screen:is(.journey-step-1, .journey-step-2, .journey-step-6) .recovery-grid {
+    width:100%;
+    max-width:1100px;
+  }
+  .journey-screen:is(.journey-step-1, .journey-step-2, .journey-step-6) .recovery-card .recovery-photo {
+    width:min(100%, max(90px, calc((100dvh - 300px) / 2)));
+  }
+}
