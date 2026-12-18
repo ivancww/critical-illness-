@@ -1,8 +1,8 @@
-import { createCriticalPoster } from './domain/critical-poster.js?v=0.6.25';
-import { journeyComparison } from './domain/journey-comparison.js?v=0.6.25';
-import { installReleaseNotice } from './release-notice.js?v=0.6.25';
+import { createCriticalPoster } from './domain/critical-poster.js?v=0.6.26';
+import { journeyComparison } from './domain/journey-comparison.js?v=0.6.26';
+import { installReleaseNotice } from './release-notice.js?v=0.6.26';
 import { calculateRecoverySupport } from './domain/recovery-support.js?v=0.6.19';
-import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles, recoveryConfiguredText, recoveryCardOrder, recoverySpriteIndex, recoveryPageOrder, recoveryExitRoute, journeyCardText, journeyCardOrder, journeyPhotoIndex } from './domain/recovery-journey.js?v=0.6.25';
+import { concerns, expectations, prioritizedOutcomes, toggleChoice, recoveryInputsComplete, outcomes, resolveRecoveryPageTitles, recoveryConfiguredText, recoveryCardOrder, recoverySpriteIndex, recoveryPageOrder, recoveryExitRoute, journeyCardText, journeyCardOrder, journeyPhotoIndex } from './domain/recovery-journey.js?v=0.6.26';
 import { createDraft, createIntro, draftChanged, savePagesVerified, saveScenario } from './user-edit.js?v=0.6.19';
 import { CI_APP_ID, GAS_DATA_API_URL, exchangeAdminLaunch, loadOfficialData, refreshOfficialData, premiumMatrixHasExpectedHeaders, normalizeStructuredData, validateOfficialData, writeOfficialData } from './data/data-api.js?v=0.6.19';
 import { createUserBackup, loadOfficialCache, loadUserState, normalizeUserState, restoreUserBackup, saveOfficialCache, saveUserMediaReference, saveUserState } from './data/storage.js?v=0.6.19';
@@ -10,15 +10,15 @@ import { diseaseResourcesForProduct, firebaseResourceUrl, productBrochureForProd
 import { calculateSupportReserve, createFlowState, nextFlowStep, previousFlowStep, translateProtectionToMonths } from './domain/flow-state.js?v=0.6.19';
 import { getActivePlans, resolveClaimRules } from './domain/product-engine.js?v=0.6.19';
 import { verificationState } from './domain/verification.js?v=0.6.19';
-import { cancerTimeline, dementiaTimeline, heartStrokeTimeline, multiClaimGrandTotalFromSimulation, combinedPlanPayout, emptyMultiClaimSimulation, isNewMultiClaimEntry, paymentEndAge, premiumEvidence, selectedProtection } from './domain/frontstage-experience.js?v=0.6.25';
+import { cancerTimeline, dementiaTimeline, heartStrokeTimeline, multiClaimGrandTotalFromSimulation, combinedPlanPayout, emptyMultiClaimSimulation, isNewMultiClaimEntry, paymentEndAge, premiumEvidence, selectedProtection } from './domain/frontstage-experience.js?v=0.6.26';
 import { claimOutcome, healthProgramEffect, planProtectionSummary as basePlanProtectionSummary, remainingMajorProtectionAfterEarlyClaim, supportMonthsForPayout, verifiedPlanBenefits } from './domain/plan-experience.js?v=0.6.19';
 import { formatMoneyText, parseMoneyText } from './domain/input-format.js?v=0.6.19';
-import { premiumQuote, renderPremiumFigures, calculatePremiumSchedule, renderPremiumSchedule } from './domain/premium-engine.js?v=0.6.25';
+import { premiumQuote, renderPremiumFigures, calculatePremiumSchedule, renderPremiumSchedule } from './domain/premium-engine.js?v=0.6.26';
 import { renderBrochureAction, renderPlanComparisonLayout } from './domain/frontstage-render.js?v=0.6.19';
 import { resolveAvaReturnContext } from './integration/return-context.js?v=0.6.19';
 import { uploadOfficialMedia, validateMediaFile } from './integration/firebase-media.js?v=0.6.19';
-import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.25';
-import { APP_VERSION } from './version.js?v=0.6.25';
+import { ADMIN_SECTION_DEFINITIONS, ADMIN_SECTION_META, adminEditableFields, adminFieldLabel, adminFieldType, adminPersistenceStatus, adminRecordId, adminRecordVersion, composeOfficialAndUser, createAdminWriteRequest, officialRecords, premiumSheetStatus, redactOfficialValue, resourceStatus } from './admin/official-config.js?v=0.6.26';
+import { APP_VERSION } from './version.js?v=0.6.26';
 
 const main = document.querySelector('#main-content');
 const status = document.querySelector('#status');
@@ -78,11 +78,21 @@ function formatMoneyInput(input) {
 }
 function setStatus(message, error = false, kind = '') { setStatus.kind = kind; status.textContent = message; status.className = `status is-visible${error ? ' is-error' : ''}`; window.clearTimeout(setStatus.timer); setStatus.timer = window.setTimeout(() => { status.className = 'status'; }, 4000); }
 function persistUser() { try { saveScenario({ storage: localStorage, user: state.user }); } catch (error) { setStatus(`客戶資料未能儲存：${error.message}`, true); } }
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+let lastRenderedView = '';
+function scrollToPageTop() {
+  window.scrollTo?.({ top: 0, left: 0, behavior: 'instant' });
+}
 function render(html, mode = 'use') {
   const effectiveMode = canEdit && editMode !== 'use' && mode !== 'admin' ? editMode : mode;
   document.body.classList.toggle('presentation-active', mode === 'presentation'); document.body.classList.toggle('admin-active', mode === 'admin');
   main.innerHTML = `<div class="page" data-ava-mode="${effectiveMode}">${html}</div>`;
   renderModeBar(); main.focus({preventScroll:true});
+  const view = [location.hash, mode, html.match(/journey-step-\d+/)?.[0] || ''].join('|');
+  if (view !== lastRenderedView) {
+    lastRenderedView = view;
+    scrollToPageTop();
+  }
   document.querySelectorAll('[data-compare-mode]').forEach(link => link.addEventListener('click', event => { event.preventDefault(); flow().protectionStyle = 'compare'; persistUser(); if (location.hash === '#/plan-comparison') actualPlansPage(); else location.hash = '#/plan-comparison'; }));
 }
 function flow() { return state.user.flow; }
@@ -166,7 +176,7 @@ function recoveryPage() {
     body = `<div class="journey-result"><div class="journey-target">${copy('P05','TARGET','期望維持')} <strong>${j.targetMonths} 個月</strong> · ${copy('P05','REQUIRED','所需總金額')} HK$ ${money(result.required)}</div><div class="journey-metrics journey-three">${parts.map(([key,label,value]) => `<div class="finance-${key}">${key === 'gap' ? copy('P05','GAP',label) : copy('P04',key.toUpperCase(),label)}<strong>HK$${money(value)}</strong></div>`).join('')}</div><div class="journey-bar" role="img" aria-label="儲備、危疾保額及不足金額">${parts.map(([key,label,value]) => `<span class="finance-${key}" style="width:${value/scale*100}%"></span>`).join('')}</div><div class="journey-metrics"><div>${copy('P05','SUPPORT_MONTHS','現有安排可支持')}<strong>${monthsText(result.conditionalMonths)}</strong></div><div>${copy('P05','GAP_MONTHS','距離期望尚欠')}<strong>${monthsText(gapMonths)}</strong></div></div><details><summary>計算條件</summary><p>以每月收入估算生活需要。危疾保障須符合條款並成功索償。</p></details></div><p class="journey-highlight">${copy('P05','QUESTION','你願意用辛苦累積的儲備，應付患病期間的生活開支嗎？')}</p>`;
   }
   if (step === 5) body = `<div class="recovery-grid">${prioritizedOutcomes(j.concerns,j.expectations,journeyCardOrder(records,'P06')).map(label => `<button type="button" class="choice recovery-card" data-recovery-choice="outcomes" data-value="${escapeHtml(label)}" aria-pressed="${(j.outcomes || []).includes(label)}">${photo(journeyPhotoIndex('P06',outcomes.indexOf(label)))}<span>${escapeHtml(journeyCardText(records,'P06',outcomes.indexOf(label),label))}</span></button>`).join('')}</div>`;
-  render(`<section class="journey-screen journey-step-${step+1}"><div class="page-control"><button class="secondary" id="recovery-back">← 返回</button><span class="eyebrow">${String(step+1).padStart(2,'0')} / 06</span></div><div class="journey-content"><h1>${escapeHtml(titles[step])}</h1>${body}</div><div class="actions actions--end"><button class="primary" id="recovery-next">${step === 5 ? '直接查看方案' : '繼續'}</button></div></section>`);
+  render(`<section class="journey-screen journey-step-${step+1}"><div class="page-control"><span class="eyebrow">${String(step+1).padStart(2,'0')} / 06</span></div><div class="journey-content"><h1>${escapeHtml(titles[step])}</h1>${body}</div><div class="actions journey-actions"><button class="secondary" id="recovery-back">← 返回</button><button class="primary" id="recovery-next">${step === 5 ? '直接查看方案' : '繼續'}</button></div></section>`);
   document.querySelector('#recovery-back').addEventListener('click', () => { if (!step) { location.hash = '#/'; return; } j.v2Step = step - 1; persistUser(); recoveryPage(); });
   document.querySelector('#recovery-next').addEventListener('click', () => { if (step === 2 && !(Number.isInteger(j.targetMonths) && j.targetMonths > 0 && j.targetMonths <= 1200)) return setStatus('請輸入 1 至 1200 個月的整數。',true); if (step === 3 && !['income','savings','protection'].every(k => j.confirmedInputs[k])) return setStatus('請填寫有效金額（每項最多 1,000,000,000,000）；沒有請填 0。',true); if (step === 5) { location.hash = '#/plans'; return; } j.v2Step = step + 1; persistUser(); recoveryPage(); });
   document.querySelectorAll('[data-recovery-choice]').forEach(b => b.addEventListener('click', () => { j[b.dataset.recoveryChoice] = toggleChoice(j[b.dataset.recoveryChoice], b.dataset.value); persistUser(); recoveryPage(); }));
@@ -189,7 +199,7 @@ function flowBody(step) {
 
 function flowPage() { const step = Math.min(Math.max(Number(flow().currentStep) || 0, 0), steps.length - 1); flow().currentStep = step; const item = steps[step]; const pageControl = step === 0 ? `<div class="page-control"><span class="page-control-spacer" aria-hidden="true"></span><span class="eyebrow">${String(step + 1).padStart(2, '0')} / ${steps.length}</span></div>` : `<div class="page-control"><button class="secondary" id="flow-back">← 返回</button><span class="eyebrow">${String(step + 1).padStart(2, '0')} / ${steps.length}</span></div>`; const actions = step === steps.length - 1 ? '' : `<div class="actions actions--end"><button class="primary" id="flow-next">繼續</button><a class="button subtle" href="#/plans">直接查看方案</a></div>`; render(`${pageControl}<section class="hero"><div class="progress" aria-label="流程進度"><span style="width:${(step + 1) / steps.length * 100}%"></span></div><h1>${item.title}</h1><p class="support">${item.text}</p>${flowBody(step)}${actions}</section>`); bindFlow(step); }
 function parseMoney(value, fallback) { const parsed = Number(String(value).replace(/,/g, '')); return parsed >= 0 ? parsed : fallback; }
-function bindFlow(step) { document.querySelector('#flow-back')?.addEventListener('click', () => { state.user.flow = previousFlowStep(flow()); persistUser(); flowPage(); }); document.querySelector('#flow-next')?.addEventListener('click', () => { state.user.flow = nextFlowStep(flow()); persistUser(); flowPage(); }); document.querySelectorAll('[data-concern]').forEach(b => b.addEventListener('click', () => { flow().concern = b.dataset.concern; persistUser(); flowPage(); })); document.querySelectorAll('[data-months]').forEach(b => b.addEventListener('click', () => { flow().desiredMonths = Number(b.dataset.months); persistUser(); flowPage(); })); document.querySelector('#custom-months')?.addEventListener('input', e => { flow().desiredMonths = Math.max(1, Number(e.target.value) || 1); persistUser(); }); document.querySelectorAll('[data-money-input]').forEach(input => input.addEventListener('input', () => { const value = formatMoneyInput(input); if (input.dataset.moneyInput === 'monthly-need') flow().monthlyNeed = value; if (input.dataset.moneyInput === 'existing-protection') flow().existingProtection = value; persistUser(); })); document.querySelector('#monthly-need')?.addEventListener('input', e => { flow().monthlyNeed = numericMoneyValue(e.target.value); persistUser(); }); document.querySelector('#existing-protection')?.addEventListener('input', e => { flow().existingProtection = numericMoneyValue(e.target.value); persistUser(); }); document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => { flow().protectionStyle = b.dataset.style; persistUser(); location.hash = '#/plans'; })); }
+function bindFlow(step) { document.querySelector('#flow-back')?.addEventListener('click', () => { state.user.flow = previousFlowStep(flow()); persistUser(); flowPage(); scrollToPageTop(); }); document.querySelector('#flow-next')?.addEventListener('click', () => { state.user.flow = nextFlowStep(flow()); persistUser(); flowPage(); scrollToPageTop(); }); document.querySelectorAll('[data-concern]').forEach(b => b.addEventListener('click', () => { flow().concern = b.dataset.concern; persistUser(); flowPage(); })); document.querySelectorAll('[data-months]').forEach(b => b.addEventListener('click', () => { flow().desiredMonths = Number(b.dataset.months); persistUser(); flowPage(); })); document.querySelector('#custom-months')?.addEventListener('input', e => { flow().desiredMonths = Math.max(1, Number(e.target.value) || 1); persistUser(); }); document.querySelectorAll('[data-money-input]').forEach(input => input.addEventListener('input', () => { const value = formatMoneyInput(input); if (input.dataset.moneyInput === 'monthly-need') flow().monthlyNeed = value; if (input.dataset.moneyInput === 'existing-protection') flow().existingProtection = value; persistUser(); })); document.querySelector('#monthly-need')?.addEventListener('input', e => { flow().monthlyNeed = numericMoneyValue(e.target.value); persistUser(); }); document.querySelector('#existing-protection')?.addEventListener('input', e => { flow().existingProtection = numericMoneyValue(e.target.value); persistUser(); }); document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => { flow().protectionStyle = b.dataset.style; persistUser(); location.hash = '#/plans'; })); }
 
 function planKind(plan) { return ['continuing', 'continuing_multiple_claim'].includes(plan.protection_style) ? '持續／多次保障' : '一次性保障'; }
 function routedPlans() {

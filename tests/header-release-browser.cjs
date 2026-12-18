@@ -7,7 +7,7 @@ const fs = require('node:fs');
   for (const [name,width,height] of [['mobile',390,844],['ipad',820,1180],['honor-unfolded',790,720],['honor-folded',393,852]]) {
    const page = await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
    await page.route('https://script.google.com/**',r=>r.abort());
-   await page.route('**/release.json',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'0.6.25',notes:'頂欄預設收合'})}));
+   await page.route('**/release.json',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'0.6.26',notes:'頂欄預設收合'})}));
    await page.goto('http://127.0.0.1:8765/#/');
    const header=page.locator('#app-header'), toggle=page.locator('#header-toggle');
    assert.equal(await header.isVisible(),false); assert.equal(await toggle.getAttribute('aria-expanded'),'false');
@@ -28,14 +28,14 @@ const fs = require('node:fs');
   }
   const page=await browser.newPage({serviceWorkers:'block'});
   await page.route('https://script.google.com/**',r=>r.abort());
-  let publishedVersion = '0.6.26';
+  let publishedVersion = '0.6.27';
   await page.route('**/release.json',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:publishedVersion,notes:'test'})}));
   await page.goto('http://127.0.0.1:8765/#/');
   await page.getByRole('button',{name:'更新並重新載入'}).waitFor();
   assert.equal(await page.locator('dialog').evaluate(e=>e.matches(':modal')),true);
   await page.keyboard.press('Escape'); assert.equal(await page.getByRole('button',{name:'更新並重新載入'}).isVisible(),true);
   await page.evaluate(()=>localStorage.setItem('release-test-data','preserved'));
-  publishedVersion = '0.6.25';
+  publishedVersion = '0.6.26';
   await Promise.all([page.waitForEvent('load'),page.getByRole('button',{name:'更新並重新載入'}).click()]);
   assert.equal(await page.evaluate(()=>localStorage.getItem('release-test-data')),'preserved');
   console.log('newer online release requires update; reload preserves local data'); await page.close();
