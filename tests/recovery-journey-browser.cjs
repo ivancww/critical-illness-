@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 (async () => {
  const browser = await chromium.launch({headless:true,args:['--no-sandbox']});
  try {
-  for (const [width,height] of [[820,1180],[1180,820],[790,720],[390,844]]) {
+  for (const [width,height] of [[820,1180],[1180,820],[1024,768],[790,720],[390,844]]) {
    const page = await browser.newPage({viewport:{width,height}});
    await page.route('https://script.google.com/**',r=>r.abort());
    await page.goto('http://127.0.0.1:8765/?avaEntry=frontend');
@@ -19,6 +19,21 @@ const assert = require('node:assert/strict');
    };
    for (let step=0;step<2;step++) {
     assert.equal(await page.locator('.recovery-photo').count(),4);
+    if (width >= 1024 && width / height >= 1.2) {
+     const layout=await page.locator('.recovery-grid').evaluate(grid=>{
+      const photo=grid.querySelector('.recovery-photo');
+      const content=grid.closest('.journey-content');
+      const rect=photo.getBoundingClientRect();
+      return {columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+       ratio:grid.getBoundingClientRect().width/content.getBoundingClientRect().width,
+       photoWidth:rect.width,photoHeight:rect.height,background:getComputedStyle(photo).backgroundSize};
+     });
+     assert.equal(layout.columns,4,JSON.stringify(layout));
+     assert.ok(layout.ratio>=0.98 && layout.photoWidth>=200,JSON.stringify(layout));
+     assert.ok(Math.abs(layout.photoWidth-layout.photoHeight)<1,JSON.stringify(layout));
+     assert.equal(layout.background,'400% 300%');
+    }
+
     for(const card of await page.locator('[data-recovery-choice]').all()) await card.click();
     await check(); await page.locator('#recovery-next').click();
    }
