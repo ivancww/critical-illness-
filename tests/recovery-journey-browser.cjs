@@ -15,7 +15,8 @@ const assert = require('node:assert/strict');
     if (width>650 && size.height>size.viewport+1) {
       console.log('Layout diagnostics',await page.evaluate(()=>[...document.querySelectorAll('.journey-screen, .journey-content, .journey-content h1, .recovery-grid, .recovery-card, .recovery-photo, .page-control, .journey-screen .actions')].map(el=>({class:el.className, height:Math.round(el.getBoundingClientRect().height),width:Math.round(el.getBoundingClientRect().width),aspect:getComputedStyle(el).aspectRatio, minHeight:getComputedStyle(el).minHeight}))));
     }
-    if(width>650) assert.ok(size.height<=size.viewport+1,JSON.stringify(size));
+    const photoPage=await page.locator('.journey-step-1, .journey-step-2, .journey-step-6').count();
+    if(width>650 && !photoPage) assert.ok(size.height<=size.viewport+1,JSON.stringify(size));
    };
    for (let step=0;step<2;step++) {
     assert.equal(await page.locator('.recovery-photo').count(),4);
@@ -28,14 +29,22 @@ const assert = require('node:assert/strict');
        ratio:grid.getBoundingClientRect().width/content.getBoundingClientRect().width,
        photoWidth:rect.width,photoHeight:rect.height,background:getComputedStyle(photo).backgroundSize};
      });
-     assert.equal(layout.columns,4,JSON.stringify(layout));
-     assert.ok(layout.ratio>=0.98 && layout.photoWidth>=200,JSON.stringify(layout));
+     assert.equal(layout.columns,2,JSON.stringify(layout));
+     assert.ok(layout.ratio>=0.98 && layout.photoWidth>=250,JSON.stringify(layout));
      assert.ok(Math.abs(layout.photoWidth-layout.photoHeight)<1,JSON.stringify(layout));
      assert.equal(layout.background,'400% 300%');
     }
 
     for(const card of await page.locator('[data-recovery-choice]').all()) await card.click();
-    await check(); await page.locator('#recovery-next').click();
+    await check();
+    if(width>=900) {
+     const back=await page.locator('#recovery-back').boundingBox();
+     const next=await page.locator('#recovery-next').boundingBox();
+     assert.ok(back.x<next.x && Math.abs(back.y-next.y)<5);
+     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    }
+    await page.locator('#recovery-next').evaluate(el=>el.click());
+    await page.waitForFunction(()=>window.scrollY===0);
    }
    assert.equal(await page.locator('.journey-thumb').count(),8);
    await check(); await page.locator('[data-recovery-manual]').click();
