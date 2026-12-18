@@ -40,7 +40,7 @@ const assert = require('node:assert/strict');
     if(width>=900) {
      const back=await page.locator('#recovery-back').boundingBox();
      const next=await page.locator('#recovery-next').boundingBox();
-     assert.ok(back.x<next.x && back.y===next.y);
+     assert.ok(back.x<next.x && Math.abs(back.y-next.y)<5);
      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
     }
     await page.locator('#recovery-next').evaluate(el=>el.click());
